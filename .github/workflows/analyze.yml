@@ -1,0 +1,40 @@
+name: Gecelik Analiz
+
+# Pandas/Matplotlib/Seaborn katmanı burada çalışır. Araştırma önerisinde
+# taahhüt edilen istatistiksel analiz ve görselleştirme adımının karşılığıdır;
+# Next.js tarafına taşınmaz, çünkü form bu kütüphaneleri açıkça sayıyor.
+
+on:
+  schedule:
+    - cron: "37 1 * * *"     # her gece 01:37 UTC = 04:37 TRT
+  workflow_dispatch:
+
+jobs:
+  analyze:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Bağımlılıkları kur
+        run: |
+          pip install -r collector/requirements.txt
+          pip install -r analysis/requirements.txt
+
+      - name: Günlük analizi çalıştır
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          PYTHONPATH: ${{ github.workspace }}/collector
+        run: python analysis/analyze.py --days 1 --figures
+
+      - name: Rapor figürlerini sakla
+        uses: actions/upload-artifact@v4
+        with:
+          name: figurler-${{ github.run_number }}
+          path: analysis/output/
+          retention-days: 90

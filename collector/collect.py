@@ -1,0 +1,119 @@
+"""SmartAirNet toplayıcı — giriş noktası.
+
+GitHub Actions tarafından 15 dakikada bir çağrılır. Hangi kaynağın bu turda
+çalışacağına config.should_run karar verir, böylece tek workflow ile farklı
+sıklıklar yönetilir ve TomTom kotası aşılmaz.
+
+Yerel çalıştırma:
+    cd collector
+    pip install -r requirements.txt
+    export TOMTOM_API_KEY=...
+    export FIREBASE_SERVICE_ACCOUNT=$(base64 -w0 serviceAccount.json)
+    python collect.py            # Firestore'a yazar
+    python collect.py --dry-run  # yazmaz, çıktıyı ekrana basar
+"""
+
+import argparse
+import json
+import logging
+import sys
+from datetime import datetime, timezone
+
+import aggregate
+import config
+from sources import openaq, openmeteo, tomtom, uhkia
+
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(asctime)s  %(levelname)-7s  %(name)s  %(message)s",
+)
+log = logging.getLogger("collect")
+
+
+def build_snapshot(now: datetime, force: bool = False) -> dict:
+    payload: dict = {"sources": []}
+
+    # --- Trafik (TomTom Flow Segment Data) -------------------------------
+    traffic: list[dict] = []
+    if force or config.should_run(config.TIER1_EVERY_MINUTES, now):
+        traffic += tomtom.fetch_many(config.TIER1)
+    if force or config.should_run(config.TIER2_EVERY_MINUTES, now):
+        traffic += tomtom.fetch_many(config.TIER2)
+    if traffic:
+        payload["traffic"] = traffic
+        payload["sources"].append("tomtom")
+
+    # --- Hava kalitesi ----------------------------------------------------
+    if force or config.should_run(config.AIR_EVERY_MINUTES, now):
+        # Birincil: OpenAQ (resmî istasyon ölçümleri). Anahtar yoksa UHKİA
+        # denenir; o da tanımlı değilse yalnızca model verisi kalır.
+        stations = openaq.fetch_latest()
+        if stations:
+            payload["sources"].append("openaq")
+        else:
+            stations = uhkia.fetch_latest()
+            if stations:
+                payload["sources"].append("uhkia")
+        if stations:
+            payload["air_stations"] = stations
+
+        # Open-Meteo her durumda toplanır: istasyonu olmayan illerde yedek,
+        # olan illerde karşılaştırma verisi (ölçüm vs. model tahmini).
+        air = openmeteo.fetch_air(config.PROVINCES)
+        if air:
+            payload["air_model"] = air
+            payload["sources"].append("open-meteo-air")
+
+        # Haritanın okuduğu il düzeyi özet (istasyon medyanı, yoksa model)
+        if stations or air:
+            payload["air_province"] = aggregate.by_province(stations or [], air or [])
+            n_station = sum(1 for r in payload["air_province"] if r["source"] == "station")
+            log.info("İl özeti: %s il istasyon ölçümüyle, %s ilde güncel ölçüm yok",
+                     n_station, 81 - n_station)
+
+    # --- Meteoroloji (kontrol değişkeni) ----------------------------------
+    if force or config.should_run(config.WEATHER_EVERY_MINUTES, now):
+        weather = openmeteo.fetch_weather(config.PROVINCES)
+        if weather:
+            payload["weather"] = weather
+            payload["sources"].append("open-meteo-weather")
+
+    return payload
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--dry-run", action="store_true", help="Firestore'a yazma, ekrana bas")
+    ap.add_argument("--force", action="store_true", help="Periyot kontrolünü atla, her kaynağı çek")
+    ap.add_argument("--openaq-report", action="store_true",
+                    help="Yalnızca OpenAQ istasyon/sağlayıcı raporunu yazdır, veri toplama")
+    args = ap.parse_args()
+
+    if args.openaq_report:
+        openaq.provider_report()
+        return 0
+
+    now = datetime.now(timezone.utc)
+    ts_iso = now.strftime("%Y-%m-%dT%H:%M:%SZ")
+
+    payload = build_snapshot(now, force=args.force)
+
+    if not payload.get("sources"):
+        log.info("Bu turda çalışacak kaynak yok (%s) — çıkılıyor.", ts_iso)
+        return 0
+
+    counts = {k: len(v) for k, v in payload.items() if isinstance(v, list) and k != "sources"}
+    log.info("Toplanan: %s | kaynaklar: %s", counts, payload["sources"])
+
+    if args.dry_run:
+        print(json.dumps({"ts": ts_iso, **payload}, ensure_ascii=False, indent=2)[:4000])
+        return 0
+
+    from firestore_client import write_snapshot  # geç import: dry-run kimlik istemesin
+
+    write_snapshot(ts_iso, payload)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

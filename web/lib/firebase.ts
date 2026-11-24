@@ -1,0 +1,78 @@
+import { cert, getApps, initializeApp, type App } from "firebase-admin/app";
+import { getFirestore, type Firestore } from "firebase-admin/firestore";
+
+/**
+ * Firestore'a SUNUCU TARAFINDAN erişilir — istemciden değil.
+ *
+ * Nedeni: Firestore güvenlik kurallarınız public read'e açıksa herkes
+ * koleksiyonun tamamını çekebilir ve okuma kotanızı tüketebilir. Sunucu
+ * tarafında okuyup ISR ile cache'lemek hem kotayı korur hem service
+ * account anahtarını tarayıcıya sızdırmaz.
+ */
+
+let app: App | undefined;
+
+function getApp(): App {
+  if (app) return app;
+  const existing = getApps();
+  if (existing.length) {
+    app = existing[0];
+    return app;
+  }
+
+  const b64 = process.env.FIREBASE_SERVICE_ACCOUNT;
+  if (!b64) {
+    throw new Error(
+      "FIREBASE_SERVICE_ACCOUNT ortam değişkeni yok. " +
+        "serviceAccount.json'u base64'leyip Vercel'de env olarak tanımlayın."
+    );
+  }
+
+  const parsed = JSON.parse(Buffer.from(b64, "base64").toString("utf8"));
+  app = initializeApp({ credential: cert(parsed) });
+  return app;
+}
+
+export function db(): Firestore {
+  return getFirestore(getApp());
+}
+
+export type TrafficRecord = {
+  plate: number;
+  name: string;
+  cur: number | null;
+  free: number | null;
+  conf: number | null;
+  frc: string | null;
+  closed: boolean;
+  idx: number | null;
+  low_conf: boolean;
+};
+
+export type AirRecord = {
+  plate: number;
+  name: string;
+  pm10?: number | null;
+  pm2_5?: number | null;
+  nitrogen_dioxide?: number | null;
+  sulphur_dioxide?: number | null;
+  ozone?: number | null;
+  carbon_monoxide?: number | null;
+};
+
+export type WeatherRecord = {
+  plate: number;
+  name: string;
+  temperature_2m?: number | null;
+  wind_speed_10m?: number | null;
+  boundary_layer_height?: number | null;
+};
+
+export type Snapshot = {
+  ts: string;
+  sources: string[];
+  traffic?: TrafficRecord[];
+  air_model?: AirRecord[];
+  air_stations?: Record<string, unknown>[];
+  weather?: WeatherRecord[];
+};

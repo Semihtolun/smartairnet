@@ -1,0 +1,14 @@
+# Gizli dosyalar — ASLA GitHub'a gitmez
+.env
+.env.local
+.env.*.local
+serviceAccount.json
+*-firebase-adminsdk-*.json
+
+# Üretilen dosyalar
+__pycache__/
+*.pyc
+node_modules/
+.next/
+analysis/output/
+*.yedek.*
