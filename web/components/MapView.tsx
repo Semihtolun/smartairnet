@@ -99,11 +99,15 @@ function pollutantRows(rec: any): string {
     .join("");
 }
 
-function airTooltip(name: string, rec: any): string {
+function historyLink(plate: number): string {
+  return `<a class="sa-tip-link" href="/il/${plate}">Son günlerin grafiği →</a>`;
+}
+
+function airTooltip(name: string, rec: any, plate: number): string {
   const dom = rec ? dominantPollutant(rec) : null;
   if (!dom) {
     return `<div class="sa-tip"><div class="sa-tip-name">${esc(name)}</div>
-      <div class="sa-tip-empty">Hava kalitesi verisi yok</div></div>`;
+      <div class="sa-tip-empty">Hava kalitesi verisi yok</div>${historyLink(plate)}</div>`;
   }
   const source =
     rec.source === "station"
@@ -116,6 +120,7 @@ function airTooltip(name: string, rec: any): string {
     <div class="sa-tip-rows">${pollutantRows(rec)}</div>
     <div class="sa-tip-source">${source}</div>
     <div class="sa-tip-note">${dom.category.advice}</div>
+    ${historyLink(plate)}
   </div>`;
 }
 
@@ -136,11 +141,11 @@ function stationTooltip(s: any): string {
   </div>`;
 }
 
-function trafficTooltip(name: string, t: any): string {
+function trafficTooltip(name: string, t: any, plate: number): string {
   const lvl = trafficLevel(t?.idx);
   if (!t || !lvl) {
     return `<div class="sa-tip"><div class="sa-tip-name">${esc(name)}</div>
-      <div class="sa-tip-empty">Trafik verisi yok</div></div>`;
+      <div class="sa-tip-empty">Trafik verisi yok</div>${historyLink(plate)}</div>`;
   }
   return `<div class="sa-tip">
     <div class="sa-tip-name">${esc(name)}</div>
@@ -151,6 +156,7 @@ function trafficTooltip(name: string, t: any): string {
       <div class="sa-tip-row"><span>Serbest akış</span><b>${t.free} km/s</b></div>
     </div>
     ${t.low_conf ? `<div class="sa-tip-note">Düşük güvenilirlikli ölçüm — analize dahil edilmez.</div>` : ""}
+    ${historyLink(plate)}
   </div>`;
 }
 
@@ -274,7 +280,7 @@ export default function MapView({ snapshot }: { snapshot: any }) {
           hasData = true;
           measured = rec.source === "station";
         }
-        tooltip = airTooltip(p.name, rec);
+        tooltip = airTooltip(p.name, rec, p.plate);
       } else {
         const t = trafficByPlate.get(p.plate);
         const lvl = trafficLevel(t?.idx);
@@ -282,7 +288,7 @@ export default function MapView({ snapshot }: { snapshot: any }) {
           color = TRAFFIC_RAMP[theme][lvl.level];
           hasData = true;
         }
-        tooltip = trafficTooltip(p.name, t);
+        tooltip = trafficTooltip(p.name, t, p.plate);
       }
 
       return {
@@ -331,11 +337,11 @@ export default function MapView({ snapshot }: { snapshot: any }) {
             9, ["case", hover, 17, 12],
             12, ["case", hover, 24, 18],
           ] as any,
-          "circle-color": ["get", "color"],
+          "circle-color": ["get", "color"] as any,
           // Model tahmini olan iller soluk: ölçümle karışmasın
-          "circle-opacity": ["case", ["get", "measured"], 1, 0.45],
-          "circle-stroke-color": ["case", ["get", "hasData"], MARKER_RING[theme], NO_DATA[theme].stroke],
-          "circle-stroke-width": ["case", ["get", "hasData"], 2, 1.5],
+          "circle-opacity": ["case", ["get", "measured"], 1, 0.45] as any,
+          "circle-stroke-color": ["case", ["get", "hasData"], MARKER_RING[theme], NO_DATA[theme].stroke] as any,
+          "circle-stroke-width": ["case", ["get", "hasData"], 2, 1.5] as any,
         },
       });
 
@@ -351,7 +357,7 @@ export default function MapView({ snapshot }: { snapshot: any }) {
             11, ["case", hover, 12, 8],
             14, ["case", hover, 16, 11],
           ] as any,
-          "circle-color": ["get", "color"],
+          "circle-color": ["get", "color"] as any,
           "circle-stroke-color": MARKER_RING[theme],
           "circle-stroke-width": 1.5,
         },

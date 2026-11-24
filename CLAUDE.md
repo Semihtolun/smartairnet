@@ -73,9 +73,9 @@ gösteren, aralarındaki ilişkiyi analiz eden bir web sitesi. TÜBİTAK 2209-A
    örnek dosya → içe aktarma betiği yazılacak.
 2. CİMER başvurusu (Bakanlık'tan canlı veri izni).
 3. GitHub Actions secrets: `TOMTOM_API_KEY`, `FIREBASE_SERVICE_ACCOUNT`, `OPENAQ_API_KEY`.
-4. Vercel'e yayın (Root Directory: `web`), `npm run build` ilk kez orada test edilecek.
-5. `web/lib/aqi.ts` eşik değerleri yönetmelikten doğrulanacak.
-6. Sitede il bazlı zaman serisi grafiği sayfası (`/api/history` hazır).
+4. Vercel'e yayın (Root Directory: `web`). `npm run build` hiç çalıştırılmadı (geliştirme ortamında npm kapalı); ilk derleme Vercel'de olacak, TypeScript hatası çıkarsa logdan düzeltilecek.
+5. ~~`web/lib/aqi.ts` eşik değerleri~~ — ulusal tabloyla doğrulandı (Kasım 2026); PM2.5 indekse katılmaz, CO eklendi.
+6. ~~İl zaman serisi sayfası~~ — `/il/[plate]` yapıldı (yalnızca ölçüm; trafik ve PM10 ayrı grafiklerde, çift eksen yok).
 7. Tahmin modeli, kullanılabilirlik testi (SUS) — form takvimine göre.
 
 ## Formdan farklı yapılanlar (raporda gerekçelendirilecek)

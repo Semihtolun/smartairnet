@@ -14,27 +14,48 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
+      - name: Anahtar kontrolü
+        id: check
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: |
+          if [ -z "$FIREBASE_SERVICE_ACCOUNT" ]; then
+            echo "::warning::FIREBASE_SERVICE_ACCOUNT secret'ı tanımlı değil, analiz atlandı."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+
       - uses: actions/checkout@v4
+        if: steps.check.outputs.ready == 'true'
 
       - uses: actions/setup-python@v5
+        if: steps.check.outputs.ready == 'true'
         with:
           python-version: "3.12"
           cache: pip
+          cache-dependency-path: |
+            collector/requirements.txt
+            analysis/requirements.txt
 
       - name: Bağımlılıkları kur
+        if: steps.check.outputs.ready == 'true'
         run: |
           pip install -r collector/requirements.txt
           pip install -r analysis/requirements.txt
 
       - name: Günlük analizi çalıştır
+        if: steps.check.outputs.ready == 'true'
         env:
           FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
           PYTHONPATH: ${{ github.workspace }}/collector
         run: python analysis/analyze.py --days 1 --figures
 
       - name: Rapor figürlerini sakla
+        if: steps.check.outputs.ready == 'true'
         uses: actions/upload-artifact@v4
         with:
+          if-no-files-found: ignore
           name: figurler-${{ github.run_number }}
           path: analysis/output/
           retention-days: 90

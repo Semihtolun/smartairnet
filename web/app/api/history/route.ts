@@ -35,18 +35,23 @@ export async function GET(request: Request) {
       .map((d) => {
         const snap = d.data();
         const traffic = (snap.traffic ?? []).find((r: any) => r.plate === plate);
-        const air = (snap.air_model ?? []).find((r: any) => r.plate === plate);
+        // Yalnızca ÖLÇÜM verisi (CLAUDE.md, karar 1). Model tahmini (air_model)
+        // grafiğe girmez; il özetinde kaynak "station" değilse hava değeri boş kalır.
+        const prov = (snap.air_province ?? []).find((r: any) => r.plate === plate);
+        const air = prov?.source === "station" ? prov : null;
         const weather = (snap.weather ?? []).find((r: any) => r.plate === plate);
 
         if (!traffic && !air) return null;
 
         return {
           ts: snap.ts,
-          congestion: traffic?.idx ?? null,
+          // Düşük güvenilirlikli trafik ölçümü grafiğe girmez (analizle tutarlı)
+          congestion: traffic && !traffic.low_conf ? traffic.idx ?? null : null,
           currentSpeed: traffic?.cur ?? null,
           pm10: air?.pm10 ?? null,
           pm25: air?.pm2_5 ?? null,
           no2: air?.nitrogen_dioxide ?? null,
+          stationCount: air?.station_count ?? 0,
           windSpeed: weather?.wind_speed_10m ?? null,
           temperature: weather?.temperature_2m ?? null,
         };

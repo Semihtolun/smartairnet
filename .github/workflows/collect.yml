@@ -24,18 +24,36 @@ jobs:
     # yavaşça çeker (~7 dk). Diğer turlar 1-2 dk sürer.
     timeout-minutes: 20
     steps:
+      # Secrets girilmeden önce her 15 dakikada bir BAŞARISIZ çalışıp e-posta
+      # göndermesin diye: Firebase anahtarı yoksa uyarı yazıp temiz çıkar.
+      - name: Anahtar kontrolü
+        id: check
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: |
+          if [ -z "$FIREBASE_SERVICE_ACCOUNT" ]; then
+            echo "::warning::FIREBASE_SERVICE_ACCOUNT secret'ı tanımlı değil. Settings → Secrets and variables → Actions bölümünden ekleyin. Bu tur atlandı."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+
       - uses: actions/checkout@v4
+        if: steps.check.outputs.ready == 'true'
 
       - uses: actions/setup-python@v5
+        if: steps.check.outputs.ready == 'true'
         with:
           python-version: "3.12"
           cache: pip
           cache-dependency-path: collector/requirements.txt
 
       - name: Bağımlılıkları kur
+        if: steps.check.outputs.ready == 'true'
         run: pip install -r collector/requirements.txt
 
       - name: Veri topla ve Firestore'a yaz
+        if: steps.check.outputs.ready == 'true'
         working-directory: collector
         env:
           TOMTOM_API_KEY: ${{ secrets.TOMTOM_API_KEY }}
