@@ -4,7 +4,15 @@ Kaynak: European Environment Agency, Air Quality Download Service, dataset 2 (E1
 Dönem: 2024-01-01 – 2025-12-31
 
 ## İstasyon metadatası
-- **Metadata indirilemedi:** `502, message='Bad Gateway', url='https://discomap.eea.europa.eu/App/AQViewer/download?fqn=Airquality_Dissem.b2g.measurements&f=csv'`
+- Metadata denemesi 1/4 başarısız (download?fqn=Airquality_Dissem.b2g.measu): `502 Server Error: Bad Gateway for url: https://discomap.eea.europa.eu/App/AQViewer/download?fqn=Airquality_Dissem.b2g.measurements&f=csv`
+- Metadata denemesi 2/4 başarısız (download?fqn=Airquality_Dissem.b2g.measu): `502 Server Error: Bad Gateway for url: https://discomap.eea.europa.eu/App/AQViewer/download?fqn=Airquality_Dissem.b2g.measurements&f=csv`
+- Metadata denemesi 3/4 başarısız (download?fqn=Airquality_Dissem.b2g.measu): `502 Server Error: Bad Gateway for url: https://discomap.eea.europa.eu/App/AQViewer/download?fqn=Airquality_Dissem.b2g.measurements&f=csv`
+- Metadata denemesi 4/4 başarısız (download?fqn=Airquality_Dissem.b2g.measu): `502 Server Error: Bad Gateway for url: https://discomap.eea.europa.eu/App/AQViewer/download?fqn=Airquality_Dissem.b2g.measurements&f=csv`
+- Metadata denemesi 1/4 başarısız (PanEuropean_metadata.csv): `403 Client Error: Forbidden for url: https://discomap.eea.europa.eu/map/fme/metadata/PanEuropean_metadata.csv`
+- Metadata denemesi 2/4 başarısız (PanEuropean_metadata.csv): `403 Client Error: Forbidden for url: https://discomap.eea.europa.eu/map/fme/metadata/PanEuropean_metadata.csv`
+- Metadata denemesi 3/4 başarısız (PanEuropean_metadata.csv): `403 Client Error: Forbidden for url: https://discomap.eea.europa.eu/map/fme/metadata/PanEuropean_metadata.csv`
+- Metadata denemesi 4/4 başarısız (PanEuropean_metadata.csv): `403 Client Error: Forbidden for url: https://discomap.eea.europa.eu/map/fme/metadata/PanEuropean_metadata.csv`
+- **Metadata hiçbir adresten indirilemedi.** Ölçümler illere bağlanamadı; ham veri yine de artifact olarak saklandı. Workflow'u daha sonra yeniden çalıştırın.
 
 ## Kirleticiler
 
