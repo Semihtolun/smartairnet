@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import HistoryCharts from "@/components/HistoryCharts";
 import provinces from "@/data/provinces.json";
@@ -19,15 +18,13 @@ export default async function ProvincePage({
   if (!current) notFound();
 
   return (
-    <main>
-      <header className="site-header">
-        <div>
-          <h1>{current.name}</h1>
-          <p className="tagline">Trafik yoğunluğu ve hava kalitesinin zaman içindeki değişimi</p>
-        </div>
-        <Link href="/" className="back-link">
-          ← Haritaya dön
-        </Link>
+    <main className="page">
+      <header className="page-head">
+        <h1>İl grafikleri</h1>
+        <p>
+          Bir ilin trafik yoğunluğunu ve hava kalitesini aynı zaman ekseninde izleyin. Hava kalitesi
+          grafiği yalnızca resmî istasyon ölçümlerini gösterir.
+        </p>
       </header>
       <HistoryCharts provinces={list} initialPlate={n} />
     </main>

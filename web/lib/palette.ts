@@ -44,14 +44,14 @@ export const TRAFFIC_RAMP: Record<Theme, string[]> = {
 
 /** Veri yok: içi boş halka. Renk değil, BİÇİM farkı — "sıfır" ile karışmasın. */
 export const NO_DATA: Record<Theme, { stroke: string }> = {
-  light: { stroke: "#9a978f" },
-  dark: { stroke: "#6b6a65" },
+  light: { stroke: "#98a6b0" },
+  dark: { stroke: "#5e6c77" },
 };
 
 /** İşaretçilerin etrafındaki 2px zemin halkası — üst üste binen noktaları ayırır. */
 export const MARKER_RING: Record<Theme, string> = {
   light: "#ffffff",
-  dark: "#1a1a19",
+  dark: "#16212b", // arayüzün koyu zemin rengiyle aynı (globals.css --surface)
 };
 
 /** Durum renkleri — yalnızca ikon + etiketle birlikte kullanılır. */
