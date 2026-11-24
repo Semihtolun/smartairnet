@@ -42,7 +42,7 @@ jobs:
           python-version: "3.12"
 
       - name: Bağımlılıklar
-        run: pip install requests pandas pyarrow airbase
+        run: pip install requests pandas pyarrow
 
       - name: İçe aktar
         env:

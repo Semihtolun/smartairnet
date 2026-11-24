@@ -77,21 +77,38 @@ def _col(df: pd.DataFrame, *keys: str) -> str | None:
     return None
 
 
+# İstasyon metadatası için iki EEA adresi; ilki hata verirse ikincisi denenir.
+METADATA_URLS = [
+    "https://discomap.eea.europa.eu/App/AQViewer/download?fqn=Airquality_Dissem.b2g.measurements&f=csv",
+    "https://discomap.eea.europa.eu/map/fme/metadata/PanEuropean_metadata.csv",
+]
+
+
 def load_metadata() -> pd.DataFrame:
     """EEA istasyon metadatasını indirir, Türkiye satırlarını döndürür."""
-    path = OUT / "_metadata_all.tsv"
-    try:
-        import airbase
-
-        airbase.AirbaseClient.download_metadata(str(path))
-    except Exception as exc:  # noqa: BLE001
-        say(f"- **Metadata indirilemedi:** `{exc}`")
+    raw, used = None, None
+    for url in METADATA_URLS:
+        for attempt in range(1, 5):
+            try:
+                r = requests.get(url, timeout=300)
+                r.raise_for_status()
+                if len(r.content) < 10_000:
+                    raise ValueError(f"çok küçük yanıt ({len(r.content)} bayt)")
+                raw, used = r.content, url
+                break
+            except Exception as exc:  # noqa: BLE001
+                say(f"- Metadata denemesi {attempt}/4 başarısız ({url.split('/')[-1][:40]}): `{exc}`")
+                time.sleep(30 * attempt)
+        if raw:
+            break
+    if not raw:
+        say("- **Metadata hiçbir adresten indirilemedi.** Ölçümler illere bağlanamadı; "
+            "ham veri yine de artifact olarak saklandı. Workflow'u daha sonra yeniden çalıştırın.")
         return pd.DataFrame()
+    say(f"- Metadata kaynağı: `{used}` ({len(raw) / 1e6:.1f} MB)")
 
-    raw = path.read_bytes()
     sep = "\t" if raw[:2000].count(b"\t") > raw[:2000].count(b",") else ","
     df = pd.read_csv(io.BytesIO(raw), sep=sep, low_memory=False)
-    path.unlink(missing_ok=True)
 
     cc = _col(df, "countrycode", "country")
     if cc:
