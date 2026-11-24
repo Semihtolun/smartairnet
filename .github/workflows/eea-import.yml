@@ -1,0 +1,75 @@
+name: EEA İçe Aktarma
+
+# Türkiye'nin resmî, doğrulanmış saatlik hava kalitesi ölçümlerini
+# Avrupa Çevre Ajansı'ndan indirir (bkz. tools/eea_import.py).
+# İl özetini ve istasyon listesini depoya kaydeder; istasyon bazında ham
+# veriyi "eea-ham-veri" adlı indirilebilir dosya (artifact) olarak saklar.
+#
+# EEA, Türkiye'nin doğrulanmış verisini yılda bir günceller (genelde sonbahar).
+# Yeni yıl yayınlanınca Actions → EEA İçe Aktarma → Run workflow ile
+# başlangıç/bitiş tarihlerini değiştirip yeniden çalıştırın.
+
+on:
+  push:
+    paths:
+      - ".github/workflows/eea-import.yml"
+      - "tools/eea_import.py"
+  workflow_dispatch:
+    inputs:
+      start:
+        description: "Başlangıç (YYYY-AA-GG)"
+        default: "2024-01-01"
+      end:
+        description: "Bitiş (YYYY-AA-GG)"
+        default: "2025-12-31"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: eea-import
+  cancel-in-progress: true
+
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Bağımlılıklar
+        run: pip install requests pandas pyarrow airbase
+
+      - name: İçe aktar
+        env:
+          PYTHONPATH: ${{ github.workspace }}/collector
+        run: >
+          python tools/eea_import.py
+          --start "${{ github.event.inputs.start || '2024-01-01' }}"
+          --end "${{ github.event.inputs.end || '2025-12-31' }}"
+
+      - name: Ham veriyi indirilebilir dosya olarak sakla
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: eea-ham-veri
+          path: data/eea/raw/
+          retention-days: 90
+          if-no-files-found: ignore
+
+      - name: Özeti depoya kaydet
+        if: always()
+        run: |
+          [ -f data/eea/ozet.md ] || exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git add data/eea/ozet.md
+          [ -f data/eea/istasyonlar.csv ] && git add data/eea/istasyonlar.csv
+          [ -f data/eea/il_saatlik.parquet ] && git add data/eea/il_saatlik.parquet
+          git commit -m "EEA içe aktarma sonucu [skip ci]" || exit 0
+          git pull --rebase -q
+          git push

@@ -12,3 +12,7 @@ node_modules/
 .next/
 analysis/output/
 *.yedek.*
+
+# EEA ham verisi (büyük; Actions artifact olarak saklanır)
+data/eea/raw/
+data/eea/_metadata_all.tsv
