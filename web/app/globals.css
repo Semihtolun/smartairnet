@@ -441,7 +441,10 @@ code {
   background: color-mix(in oklab, var(--surface) 94%, transparent);
   box-shadow: var(--edge-light), var(--shadow-cast);
 }
-.map {
+/* MapLibre kendi CSS'inde .maplibregl-map { position: relative } verir ve
+   bu dosyadan SONRA yüklenir. Seçici daha özgül olmazsa kutu göreli konuma
+   düşer, inset yok sayılır, yükseklik 0 olur ve harita hiç görünmez. */
+.map-area > .map {
   position: absolute;
   inset: 8px;
   border-radius: var(--radius-inner);
@@ -724,7 +727,7 @@ code {
     padding: 12px;
   }
   .map-area { order: -1; }
-  .map { inset: 6px; }
+  .map-area > .map { inset: 6px; }
   .panel { overflow: visible; }
   .legend { left: 14px; right: 14px; bottom: 26px; padding: 10px; }
   .legend-scale { overflow-x: auto; }
