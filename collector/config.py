@@ -30,8 +30,34 @@ AIR_EVERY_MINUTES = 60      # hava kalitesi: saatlik (kaynak zaten saatlik günc
 WEATHER_EVERY_MINUTES = 60  # meteoroloji: saatlik
 
 
+# Bir grubun "zamanı geldi" sayılması için son toplamadan bu kadar dakika
+# eksik geçmesi yeter (60 dk'lık grup 55. dakikada çalışabilir).
+DUE_TOLERANCE_MINUTES = 5
+
+
+def is_due(every_minutes: int, now, last_iso: str | None) -> bool:
+    """Grubun son toplanmasından beri periyot doldu mu?
+
+    GitHub Actions zamanlanmış işleri */15 yazılsa da düzensiz ve seyrek
+    başlatır (gözlenen: günde 2–3 kez, rastgele dakikalarda). Saat
+    ızgarasına bakan `should_run` bu turların neredeyse hiçbirinde saatlik
+    kaynakları çalıştırmıyordu. Bu fonksiyon dakikaya değil, verinin
+    yaşına bakar: tur ne zaman gelirse gelsin, eskimiş grup toplanır.
+    """
+    if not last_iso:
+        return True
+    from datetime import datetime, timedelta
+
+    last = datetime.strptime(last_iso, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=now.tzinfo)
+    return now - last >= timedelta(minutes=every_minutes - DUE_TOLERANCE_MINUTES)
+
+
 def should_run(every_minutes: int, now) -> bool:
-    """Verilen periyodun bu çalışma anına denk gelip gelmediğini söyler."""
+    """Verilen periyodun bu çalışma anına denk gelip gelmediğini söyler.
+
+    Yalnızca son toplama zamanları okunamadığında (ör. kimliksiz
+    --dry-run) yedek olarak kullanılır; asıl karar `is_due`'dadır.
+    """
     minutes_since_midnight = now.hour * 60 + now.minute
     # 15 dakikalık ızgaraya hizala (Actions birkaç dakika gecikmeli tetiklenebilir)
     slot = (minutes_since_midnight // 15) * 15

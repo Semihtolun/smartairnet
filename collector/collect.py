@@ -30,21 +30,40 @@ logging.basicConfig(
 log = logging.getLogger("collect")
 
 
-def build_snapshot(now: datetime, force: bool = False) -> dict:
-    payload: dict = {"sources": []}
+def build_snapshot(now: datetime, force: bool = False, last: dict | None = None) -> dict:
+    """Bu turda zamanı gelen kaynakları toplar.
+
+    `last`: grup → son toplama zamanı (snapshots/latest.updated). Verilirse
+    karar verinin yaşına göre (`config.is_due`), verilmezse saat ızgarasına
+    göre (`config.should_run`) verilir.
+    """
+    payload: dict = {"sources": [], "collected": []}
+
+    def due(group: str, every: int) -> bool:
+        if force:
+            return True
+        if last is not None:
+            return config.is_due(every, now, last.get(group))
+        return config.should_run(every, now)
 
     # --- Trafik (TomTom Flow Segment Data) -------------------------------
     traffic: list[dict] = []
-    if force or config.should_run(config.TIER1_EVERY_MINUTES, now):
-        traffic += tomtom.fetch_many(config.TIER1)
-    if force or config.should_run(config.TIER2_EVERY_MINUTES, now):
-        traffic += tomtom.fetch_many(config.TIER2)
+    if due("traffic_focus", config.TIER1_EVERY_MINUTES):
+        got = tomtom.fetch_many(config.TIER1)
+        if got:
+            traffic += got
+            payload["collected"].append("traffic_focus")
+    if due("traffic_all", config.TIER2_EVERY_MINUTES):
+        got = tomtom.fetch_many(config.TIER2)
+        if got:
+            traffic += got
+            payload["collected"].append("traffic_all")
     if traffic:
         payload["traffic"] = traffic
         payload["sources"].append("tomtom")
 
     # --- Hava kalitesi ----------------------------------------------------
-    if force or config.should_run(config.AIR_EVERY_MINUTES, now):
+    if due("air", config.AIR_EVERY_MINUTES):
         # Birincil: OpenAQ (resmî istasyon ölçümleri). Anahtar yoksa UHKİA
         # denenir; o da tanımlı değilse yalnızca model verisi kalır.
         stations = openaq.fetch_latest()
@@ -72,7 +91,7 @@ def build_snapshot(now: datetime, force: bool = False) -> dict:
                      n_station, 81 - n_station)
 
     # --- Meteoroloji (kontrol değişkeni) ----------------------------------
-    if force or config.should_run(config.WEATHER_EVERY_MINUTES, now):
+    if due("weather", config.WEATHER_EVERY_MINUTES):
         weather = openmeteo.fetch_weather(config.PROVINCES)
         if weather:
             payload["weather"] = weather
@@ -96,13 +115,25 @@ def main() -> int:
     now = datetime.now(timezone.utc)
     ts_iso = now.strftime("%Y-%m-%dT%H:%M:%SZ")
 
-    payload = build_snapshot(now, force=args.force)
+    # Her grubun en son ne zaman toplandığı (kimlik yoksa saat ızgarasına düşer)
+    last = None
+    if not args.force:
+        try:
+            from firestore_client import read_updated
+
+            last = read_updated()
+            log.info("Son toplamalar: %s", last or "kayıt yok")
+        except Exception as err:  # kimliksiz dry-run, ağ hatası…
+            log.warning("Son toplama zamanları okunamadı (%s); saat ızgarası kullanılıyor.", err)
+
+    payload = build_snapshot(now, force=args.force, last=last)
 
     if not payload.get("sources"):
         log.info("Bu turda çalışacak kaynak yok (%s) — çıkılıyor.", ts_iso)
         return 0
 
-    counts = {k: len(v) for k, v in payload.items() if isinstance(v, list) and k != "sources"}
+    counts = {k: len(v) for k, v in payload.items()
+              if isinstance(v, list) and k not in ("sources", "collected")}
     log.info("Toplanan: %s | kaynaklar: %s", counts, payload["sources"])
 
     if args.dry_run:

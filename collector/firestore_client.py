@@ -64,21 +64,88 @@ def get_db():
     return _db
 
 
-def write_snapshot(ts_iso: str, payload: dict) -> None:
-    """Snapshot'ı hem geçmişe hem `latest` dokümanına yazar (2 yazma)."""
-    db = get_db()
-    doc = {"ts": ts_iso, **payload}
+# Kaynak grubu → snapshot'taki alanları. `updated` içinde her grubun en son
+# ne zaman tazelendiği tutulur; site eskimiş bir grubu buradan anlayabilir.
+_GROUPS = {
+    "traffic": ["traffic"],
+    "air": ["air_stations", "air_model", "air_province"],
+    "weather": ["weather"],
+}
 
-    size_kb = len(json.dumps(doc, default=str).encode()) / 1024
-    log.info("Snapshot boyutu: %.1f KB (Firestore sınırı 1024 KB)", size_kb)
+
+def merge_latest(prev: dict, ts_iso: str, payload: dict) -> dict:
+    """`latest` dokümanını bu turun verisiyle GÜNCELLER, silmez.
+
+    Her tur her kaynağı çekmez (bkz. config.should_run): çoğu turda yalnızca
+    4 odak ilin trafiği gelir, hava ve meteoroloji saatte bir, diğer 77 ilin
+    trafiği iki saatte bir. `latest` her turda baştan yazılsaydı harita
+    çoğu zaman 4 ilin trafiğini gösterir, hava/meteoroloji verisi de
+    saatin dörtte üçünde kaybolurdu.
+
+    - trafik il il (plaka) birleştirilir: yeni gelen il eskisini ezer,
+      bu turda çekilmeyen il önceki değerinde kalır;
+    - diğer alanlar bu turda geldiyse tümden değişir, gelmediyse korunur.
+    """
+    merged = dict(prev)
+    merged["ts"] = ts_iso
+    updated = dict(prev.get("updated") or {})
+
+    for group, fields in _GROUPS.items():
+        if not any(f in payload for f in fields):
+            continue
+        updated[group] = ts_iso
+        for f in fields:
+            if f not in payload:
+                continue
+            if f == "traffic":
+                by_plate = {r.get("plate"): r for r in prev.get("traffic") or []}
+                by_plate.update({r.get("plate"): r for r in payload["traffic"]})
+                merged["traffic"] = sorted(by_plate.values(), key=lambda r: r.get("plate") or 0)
+            else:
+                merged[f] = payload[f]
+
+    # Alt gruplar (traffic_focus / traffic_all) toplayıcının bildirdiği adla
+    for name in payload.get("collected") or []:
+        updated[name] = ts_iso
+
+    merged["updated"] = updated
+    # Kaynak listesi: dokümanda verisi bulunan kaynakların birleşimi
+    merged["sources"] = sorted(set(prev.get("sources") or []) | set(payload.get("sources") or []))
+    return merged
+
+
+def write_snapshot(ts_iso: str, payload: dict) -> None:
+    """Turun ham verisini geçmişe yazar, `latest` dokümanını günceller.
+
+    1 okuma + 2 yazma: geçmiş kaydı yalnızca bu turda toplananı içerir
+    (analiz ham veriyi okur); `latest` ise sitenin her kaynağın en son
+    değerini birlikte göstermesi için birleştirilir.
+    """
+    db = get_db()
+    payload = dict(payload)
+    collected = payload.pop("collected", None)
+    doc = {"ts": ts_iso, **payload}
+    latest_ref = db.collection(COLLECTION_SNAPSHOTS).document(DOC_LATEST)
+    prev = latest_ref.get()
+    latest = merge_latest(prev.to_dict() if prev.exists else {}, ts_iso,
+                          {**payload, "collected": collected or []})
+
+    size_kb = len(json.dumps(latest, default=str).encode()) / 1024
+    log.info("latest boyutu: %.1f KB (Firestore sınırı 1024 KB)", size_kb)
     if size_kb > 900:
         log.warning("Snapshot 900 KB'ı aştı — grid çözünürlüğünü düşürün.")
 
     batch = db.batch()
     batch.set(db.collection(COLLECTION_SNAPSHOTS).document(ts_iso), doc)
-    batch.set(db.collection(COLLECTION_SNAPSHOTS).document(DOC_LATEST), doc)
+    batch.set(latest_ref, latest)
     batch.commit()
-    log.info("Snapshot yazıldı: %s", ts_iso)
+    log.info("Snapshot yazıldı: %s (trafik %s il)", ts_iso, len(latest.get("traffic") or []))
+
+
+def read_updated() -> dict:
+    """`latest` dokümanındaki grup → son toplama zamanı eşlemesi (1 okuma)."""
+    snap = get_db().collection(COLLECTION_SNAPSHOTS).document(DOC_LATEST).get()
+    return (snap.to_dict() or {}).get("updated") or {} if snap.exists else {}
 
 
 def read_snapshots(start_iso: str, end_iso: str) -> list[dict]:
