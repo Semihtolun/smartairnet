@@ -56,7 +56,8 @@ jobs:
         if: steps.check.outputs.ready == 'true'
         working-directory: collector
         env:
-          TOMTOM_API_KEY: ${{ secrets.TOMTOM_API_KEY }}
+          # Secret bazı kurulumlarda web ile aynı adla (NEXT_PUBLIC_…) kaydedildi
+          TOMTOM_API_KEY: ${{ secrets.TOMTOM_API_KEY || secrets.NEXT_PUBLIC_TOMTOM_KEY }}
           OPENAQ_API_KEY: ${{ secrets.OPENAQ_API_KEY }}
           FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
           UHKIA_STATIONS_URL: ${{ secrets.UHKIA_STATIONS_URL }}

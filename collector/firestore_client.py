@@ -104,6 +104,10 @@ def merge_latest(prev: dict, ts_iso: str, payload: dict) -> dict:
             else:
                 merged[f] = payload[f]
 
+    # Alt gruplar (traffic_focus / traffic_all) toplayıcının bildirdiği adla
+    for name in payload.get("collected") or []:
+        updated[name] = ts_iso
+
     merged["updated"] = updated
     # Kaynak listesi: dokümanda verisi bulunan kaynakların birleşimi
     merged["sources"] = sorted(set(prev.get("sources") or []) | set(payload.get("sources") or []))
@@ -118,10 +122,13 @@ def write_snapshot(ts_iso: str, payload: dict) -> None:
     değerini birlikte göstermesi için birleştirilir.
     """
     db = get_db()
+    payload = dict(payload)
+    collected = payload.pop("collected", None)
     doc = {"ts": ts_iso, **payload}
     latest_ref = db.collection(COLLECTION_SNAPSHOTS).document(DOC_LATEST)
     prev = latest_ref.get()
-    latest = merge_latest(prev.to_dict() if prev.exists else {}, ts_iso, payload)
+    latest = merge_latest(prev.to_dict() if prev.exists else {}, ts_iso,
+                          {**payload, "collected": collected or []})
 
     size_kb = len(json.dumps(latest, default=str).encode()) / 1024
     log.info("latest boyutu: %.1f KB (Firestore sınırı 1024 KB)", size_kb)
@@ -133,6 +140,12 @@ def write_snapshot(ts_iso: str, payload: dict) -> None:
     batch.set(latest_ref, latest)
     batch.commit()
     log.info("Snapshot yazıldı: %s (trafik %s il)", ts_iso, len(latest.get("traffic") or []))
+
+
+def read_updated() -> dict:
+    """`latest` dokümanındaki grup → son toplama zamanı eşlemesi (1 okuma)."""
+    snap = get_db().collection(COLLECTION_SNAPSHOTS).document(DOC_LATEST).get()
+    return (snap.to_dict() or {}).get("updated") or {} if snap.exists else {}
 
 
 def read_snapshots(start_iso: str, end_iso: str) -> list[dict]:
