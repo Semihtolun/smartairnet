@@ -16,6 +16,7 @@ import {
   AIR_RAMP,
   currentTheme,
   MARKER_RING,
+  METEO_DOT,
   NO_DATA,
   STATUS,
   TRAFFIC_RAMP,
@@ -23,8 +24,9 @@ import {
   type Theme,
 } from "@/lib/palette";
 import provinces from "@/data/provinces.json";
+import { IconRoad, IconThermo, IconWind, WindArrow } from "@/components/Icons";
 
-type Layer = "air" | "traffic";
+type Layer = "air" | "traffic" | "meteo";
 type Province = { plate: number; name: string; lat: number; lon: number };
 
 /**
@@ -37,6 +39,10 @@ type Province = { plate: number; name: string; lat: number; lon: number };
  * Hava kalitesi yalnızca ÖLÇÜM verisiyle gösterilir (CLAUDE.md, karar 1):
  *  - Uzaktan (zoom < STATION_ZOOM): il noktaları = resmî istasyonların medyanı.
  *  - Yakından (zoom ≥ STATION_ZOOM): tek tek istasyonlar.
+ *
+ * Meteoroloji (Open-Meteo, model): karışım yüksekliği ve rüzgâr. Analizde
+ * kontrol değişkenidir; haritada tek renkle, koyuluk = karışım yüksekliğinin
+ * düşüklüğü olarak gösterilir (HKİ rampasıyla karışmaz).
  *
  * Taban harita: OpenFreeMap vektör (anahtarsız). Metin katmanı (glyphs)
  * EKLEMEYİN; dış font sunucusu haritayı bozmuştu (karar 6).
@@ -151,6 +157,38 @@ function trafficTooltip(name: string, t: any, plate: number): string {
   </div>`;
 }
 
+/** Meteorolojik yön (rüzgârın geldiği yön) → "kuzeydoğudan" gibi. */
+function windFrom(deg: number): string {
+  const names = ["kuzeyden", "kuzeydoğudan", "doğudan", "güneydoğudan", "güneyden", "güneybatıdan", "batıdan", "kuzeybatıdan"];
+  return names[Math.round((((deg % 360) + 360) % 360) / 45) % 8];
+}
+
+function fmt(n: number, digits = 1): string {
+  return n.toLocaleString("tr-TR", { maximumFractionDigits: digits });
+}
+
+function meteoTooltip(name: string, w: any, plate: number): string {
+  if (!w || w.boundary_layer_height == null) {
+    return `<div class="sa-tip"><div class="sa-tip-name">${esc(name)}</div>
+      <div class="sa-tip-empty">Bu il için meteoroloji verisi yok.</div>${historyLink(plate)}</div>`;
+  }
+  const rows = [
+    w.wind_speed_10m != null && w.wind_direction_10m != null
+      ? `<div class="sa-tip-row"><span>Rüzgâr</span><b>${fmt(w.wind_speed_10m)} km/s, ${windFrom(w.wind_direction_10m)}</b></div>`
+      : "",
+    w.temperature_2m != null ? `<div class="sa-tip-row"><span>Sıcaklık</span><b>${fmt(w.temperature_2m)} °C</b></div>` : "",
+    w.relative_humidity_2m != null ? `<div class="sa-tip-row"><span>Nem</span><b>%${Math.round(w.relative_humidity_2m)}</b></div>` : "",
+  ].join("");
+  return `<div class="sa-tip">
+    <div class="sa-tip-name">${esc(name)}</div>
+    <div class="sa-tip-sub">Karışım yüksekliği</div>
+    <div class="sa-tip-value">${fmt(w.boundary_layer_height, 0)}<span>metre</span></div>
+    <div class="sa-tip-rows">${rows}</div>
+    <div class="sa-tip-note">Düşük karışım yüksekliğinde kirleticiler yere yakın birikir. Model verisi (Open-Meteo).</div>
+    ${historyLink(plate)}
+  </div>`;
+}
+
 /** Bulunma eki: "İstanbul'da", "İzmir'de", "Kars'ta", "Muş'ta" (ünlü uyumu + sert ünsüz). */
 export function locative(name: string): string {
   const lower = name.toLocaleLowerCase("tr");
@@ -171,6 +209,8 @@ type Ranked = {
   unit: string;
   level: number;
   share: number; // çubuk uzunluğu, 0–1
+  /** Meteoroloji: rüzgârın estiği yöne açı (derece) ve hız metni. */
+  wind?: { to: number; text: string };
 };
 
 function rankAir(airByPlate: Map<number, any>): Ranked[] {
@@ -213,6 +253,36 @@ function rankTraffic(trafficByPlate: Map<number, any>): Ranked[] {
   return rows.sort((a, b) => b.value - a.value);
 }
 
+/** En düşük karışım yüksekliği önce: kirleticilerin en kolay biriktiği iller. */
+function rankMeteo(weatherByPlate: Map<number, any>): Ranked[] {
+  const rows: Omit<Ranked, "share">[] = [];
+  for (const p of PROVINCES) {
+    const w = weatherByPlate.get(p.plate);
+    if (!w || w.boundary_layer_height == null) continue;
+    rows.push({
+      plate: p.plate,
+      name: p.name,
+      value: w.boundary_layer_height,
+      display: fmt(w.boundary_layer_height, 0),
+      unit: "m",
+      level: 0,
+      wind:
+        w.wind_speed_10m != null && w.wind_direction_10m != null
+          ? { to: (w.wind_direction_10m + 180) % 360, text: fmt(w.wind_speed_10m) }
+          : undefined,
+    });
+  }
+  rows.sort((a, b) => a.value - b.value);
+  const max = Math.max(1, ...rows.map((r) => r.value));
+  return rows.map((r) => ({ ...r, share: Math.max(0.03, r.value / max) }));
+}
+
+/** Haritadaki meteoroloji noktasının opaklığı: düşük karışım yüksekliği = koyu. */
+function meteoOpacity(blh: number, min: number, max: number): number {
+  const t = max > min ? (blh - min) / (max - min) : 0;
+  return 1 - t * 0.72;
+}
+
 // --- Bileşen -----------------------------------------------------------------
 
 export default function MapView({ snapshot }: { snapshot: any }) {
@@ -229,8 +299,13 @@ export default function MapView({ snapshot }: { snapshot: any }) {
     () => new Map<number, any>((snapshot?.traffic ?? []).map((r: any) => [r.plate, r])),
     [snapshot]
   );
+  const weatherByPlate = useMemo(
+    () => new Map<number, any>((snapshot?.weather ?? []).map((r: any) => [r.plate, r])),
+    [snapshot]
+  );
   const airRanked = useMemo(() => rankAir(airByPlate), [airByPlate]);
   const trafficRanked = useMemo(() => rankTraffic(trafficByPlate), [trafficByPlate]);
+  const meteoRanked = useMemo(() => rankMeteo(weatherByPlate), [weatherByPlate]);
 
   // Varsayılan katman: güncel hava ölçümü yoksa trafikle aç (boş haritayla karşılamasın)
   const [layer, setLayer] = useState<Layer>(airRanked.length > 0 ? "air" : "traffic");
@@ -239,8 +314,9 @@ export default function MapView({ snapshot }: { snapshot: any }) {
   const [showAll, setShowAll] = useState(false);
 
   const stations = (snapshot?.air_stations ?? []).filter((s: any) => s.lat != null && s.lon != null);
-  const ranked = layer === "air" ? airRanked : trafficRanked;
-  const ramp = layer === "air" ? AIR_RAMP[theme] : TRAFFIC_RAMP[theme];
+  const ranked = layer === "air" ? airRanked : layer === "traffic" ? trafficRanked : meteoRanked;
+  const barColor = (level: number) =>
+    layer === "air" ? AIR_RAMP[theme][level] : layer === "traffic" ? TRAFFIC_RAMP[theme][level] : METEO_DOT[theme];
 
   const updatedMinutes = snapshot?.ts ? (Date.now() - new Date(snapshot.ts).getTime()) / 60000 : null;
   const isFresh = updatedMinutes != null && updatedMinutes < 45;
@@ -325,11 +401,24 @@ export default function MapView({ snapshot }: { snapshot: any }) {
     if (!m || !ready || !snapshot) return;
     tooltips.current.clear();
 
+    const blhs = meteoRanked.map((r) => r.value);
+    const blhMin = Math.min(...blhs);
+    const blhMax = Math.max(...blhs);
+
     const provinceFeatures = PROVINCES.map((p) => {
       let color = "rgba(0,0,0,0)";
       let hasData = false;
+      let op = 1;
       let tooltip: string;
-      if (layer === "air") {
+      if (layer === "meteo") {
+        const w = weatherByPlate.get(p.plate);
+        if (w?.boundary_layer_height != null) {
+          color = METEO_DOT[theme];
+          hasData = true;
+          op = meteoOpacity(w.boundary_layer_height, blhMin, blhMax);
+        }
+        tooltip = meteoTooltip(p.name, w, p.plate);
+      } else if (layer === "air") {
         const rec = airByPlate.get(p.plate);
         const dom = rec && rec.source === "station" ? dominantPollutant(rec) : null;
         if (dom) {
@@ -351,7 +440,7 @@ export default function MapView({ snapshot }: { snapshot: any }) {
         type: "Feature" as const,
         id: p.plate,
         geometry: { type: "Point" as const, coordinates: [p.lon, p.lat] },
-        properties: { name: p.name, color, hasData, tooltip },
+        properties: { name: p.name, color, hasData, op, tooltip },
       };
     });
 
@@ -390,6 +479,7 @@ export default function MapView({ snapshot }: { snapshot: any }) {
             12, ["case", hover, 24, 18],
           ] as any,
           "circle-color": ["get", "color"] as any,
+          "circle-opacity": ["coalesce", ["get", "op"], 1] as any,
           "circle-stroke-color": ["case", ["get", "hasData"], MARKER_RING[theme], NO_DATA[theme].stroke] as any,
           "circle-stroke-width": ["case", ["get", "hasData"], 2, 1.5] as any,
         },
@@ -481,22 +571,22 @@ export default function MapView({ snapshot }: { snapshot: any }) {
     <main className="atlas">
       <aside className="panel" aria-label="İl sıralaması">
         <div className="segmented" role="tablist" aria-label="Harita katmanı">
-          <button
-            role="tab"
-            aria-selected={layer === "air"}
-            className={layer === "air" ? "active" : ""}
-            onClick={() => { setLayer("air"); setShowAll(false); }}
-          >
-            Hava kalitesi
-          </button>
-          <button
-            role="tab"
-            aria-selected={layer === "traffic"}
-            className={layer === "traffic" ? "active" : ""}
-            onClick={() => { setLayer("traffic"); setShowAll(false); }}
-          >
-            Trafik
-          </button>
+          {([
+            ["air", "Hava", IconWind],
+            ["traffic", "Trafik", IconRoad],
+            ["meteo", "Meteoroloji", IconThermo],
+          ] as const).map(([id, label, Icon]) => (
+            <button
+              key={id}
+              role="tab"
+              aria-selected={layer === id}
+              className={layer === id ? "active" : ""}
+              onClick={() => { setLayer(id); setShowAll(false); }}
+            >
+              <Icon size={15} />
+              <span>{label}</span>
+            </button>
+          ))}
         </div>
 
         <div className="panel-head">
@@ -507,6 +597,15 @@ export default function MapView({ snapshot }: { snapshot: any }) {
               </h1>
             ) : (
               <h1>Şu an hiçbir ilden güncel resmî hava kalitesi ölçümü gelmiyor.</h1>
+            )
+          ) : layer === "meteo" ? (
+            meteoRanked.length > 0 ? (
+              <h1>
+                Karışım yüksekliği en düşük {locative(meteoRanked[0].name)}: {meteoRanked[0].display} metre.
+                Kirleticiler orada yere yakın birikebilir.
+              </h1>
+            ) : (
+              <h1>Meteoroloji verisi henüz toplanmadı.</h1>
             )
           ) : trafficRanked.length > 0 ? (
             <h1>
@@ -524,15 +623,28 @@ export default function MapView({ snapshot }: { snapshot: any }) {
 
         {ranked.length > 0 ? (
           <>
-            <ol className="ranking">
+            <ol className={layer === "meteo" ? "ranking ranking-meteo" : "ranking"}>
               {visible.map((r, i) => (
                 <li key={r.plate}>
-                  <button onClick={() => focusProvince(r.plate)} aria-label={`${r.name}, ${r.display} ${r.unit}`}>
+                  <button
+                    onClick={() => focusProvince(r.plate)}
+                    aria-label={`${r.name}, ${r.display} ${r.unit}${r.wind ? `, rüzgâr ${r.wind.text} km/s` : ""}`}
+                  >
                     <span className="rank-pos">{i + 1}</span>
                     <span className="rank-name">{r.name}</span>
                     <span className="rank-bar" aria-hidden="true">
-                      <span style={{ width: `${Math.round(r.share * 100)}%`, background: ramp[r.level] }} />
+                      <span style={{ width: `${Math.round(r.share * 100)}%`, background: barColor(r.level) }} />
                     </span>
+                    {layer === "meteo" && (
+                      <span className="rank-wind">
+                        {r.wind && (
+                          <>
+                            <WindArrow to={r.wind.to} size={12} />
+                            {r.wind.text}
+                          </>
+                        )}
+                      </span>
+                    )}
                     <span className="rank-value">
                       {r.display}
                       {r.unit && <small>{r.unit}</small>}
@@ -561,14 +673,20 @@ export default function MapView({ snapshot }: { snapshot: any }) {
           </div>
         ) : (
           <div className="panel-empty">
-            <p>Veri toplayıcı bir sonraki turda trafik ölçümlerini ekleyecek.</p>
+            <p>
+              {layer === "meteo"
+                ? "Veri toplayıcı bir sonraki turda meteoroloji verisini ekleyecek."
+                : "Veri toplayıcı bir sonraki turda trafik ölçümlerini ekleyecek."}
+            </p>
           </div>
         )}
 
         <p className="panel-foot">
           {layer === "air"
             ? "Her il için o ildeki resmî istasyonların medyanı. Kategori, ulusal Hava Kalitesi İndeksi'ne göre en kötü kirleticiden belirlenir."
-            : "Her il merkezinde bir ana arter üzerindeki anlık hızın serbest akış hızına oranı. İlin tamamını temsil etmez."}{" "}
+            : layer === "traffic"
+              ? "Her il merkezinde bir ana arter üzerindeki anlık hızın serbest akış hızına oranı. İlin tamamını temsil etmez."
+              : "Karışım yüksekliği, kirleticilerin dikey olarak dağılabildiği hava katmanıdır. Oklar rüzgârın estiği yönü, sayılar km/s hızını gösterir. Model verisidir (Open-Meteo), analizde kontrol değişkeni olarak kullanılır. Sayfa zeminindeki akış da bu rüzgârdan çizilir."}{" "}
           <Link href="/hakkinda">Yöntem</Link>
         </p>
       </aside>
@@ -587,6 +705,21 @@ export default function MapView({ snapshot }: { snapshot: any }) {
 }
 
 function Legend({ layer, theme, hasStations }: { layer: Layer; theme: Theme; hasStations: boolean }) {
+  if (layer === "meteo") {
+    return (
+      <div className="legend" aria-label="Lejant">
+        <div className="legend-title">Karışım yüksekliği</div>
+        <div
+          className="legend-gradient"
+          style={{ background: `linear-gradient(to right, ${METEO_DOT[theme]}, color-mix(in srgb, ${METEO_DOT[theme]} 28%, transparent))` }}
+        />
+        <div className="legend-ends">
+          <span>Düşük: kirleticiler birikir</span>
+          <span>Yüksek: dağılır</span>
+        </div>
+      </div>
+    );
+  }
   const steps =
     layer === "air"
       ? CATEGORIES.map((c, i) => ({ color: AIR_RAMP[theme][i], label: c.label, sub: "" }))

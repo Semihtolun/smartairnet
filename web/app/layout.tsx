@@ -1,14 +1,26 @@
 import type { Metadata, Viewport } from "next";
-import { Manrope } from "next/font/google";
+import { Funnel_Display, Funnel_Sans } from "next/font/google";
 import TopBar from "@/components/TopBar";
 import "./globals.css";
 
-// Manrope: Türkçe karakterleri (ğ, ş, ı, İ) tam destekler, rakamları
-// tablo hizasında (tabular-nums) gösterebilir. Tek aile, tüm arayüz.
-const manrope = Manrope({
+// Funnel Sans metin, Funnel Display başlık ve büyük rakamlar için (Refract
+// teması). İkisi de Türkçe karakterleri (ğ, ş, ı, İ) latin-ext ile destekler
+// ve tablo hizalı rakam (tabular-nums) verir.
+const sans = Funnel_Sans({
   subsets: ["latin", "latin-ext"],
+  weight: ["400", "500", "600"],
   display: "swap",
   variable: "--font-sans",
+  adjustFontFallback: false,
+});
+
+const display = Funnel_Display({
+  subsets: ["latin", "latin-ext"],
+  weight: ["300", "400", "500"],
+  display: "swap",
+  variable: "--font-display",
+  // Next bu yazı tipi için yedek font ölçülerini bilmiyor; uyarı vermesin
+  adjustFontFallback: false,
 });
 
 export const metadata: Metadata = {
@@ -19,14 +31,14 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = {
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#ffffff" },
-    { media: "(prefers-color-scheme: dark)", color: "#16212b" },
+    { media: "(prefers-color-scheme: light)", color: "#faf9f5" },
+    { media: "(prefers-color-scheme: dark)", color: "#05131d" },
   ],
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="tr" className={manrope.variable}>
+    <html lang="tr" className={`${sans.variable} ${display.variable}`}>
       <body>
         <TopBar />
         {children}

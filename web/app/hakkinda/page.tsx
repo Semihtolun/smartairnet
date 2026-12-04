@@ -70,6 +70,18 @@ export default function About() {
           Haritadaki renkli yol çizgileri ise TomTom'un yalnızca gecikme yaşanan yolları gösteren
           katmanıdır.
         </p>
+        <p>
+          <strong>Meteoroloji.</strong> Her il merkezinde karışım yüksekliği (kirleticilerin dikey
+          olarak dağılabildiği hava katmanı) ve rüzgâr gösterilir. Karışım yüksekliği düşükken
+          kirleticiler yere yakın birikir. Haritada tek renkle gösterilir: nokta ne kadar koyuysa
+          karışım yüksekliği o kadar düşüktür. Bu bir iyi/kötü kademesi değil, model verisidir ve
+          analizde kontrol değişkeni olarak kullanılır.
+        </p>
+        <p>
+          <strong>Sayfa zemini.</strong> Ana sayfanın arkasındaki akış süsleme değildir: 81 il
+          merkezindeki anlık rüzgâr yönü ve hızından çizilir. Resmî ölçümü olan illerde hava
+          kötüleştikçe izler puslu bir tona döner.
+        </p>
 
         <h2>Analiz nasıl yapılıyor</h2>
         <p>
