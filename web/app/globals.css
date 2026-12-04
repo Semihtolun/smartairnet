@@ -316,7 +316,10 @@ code {
 
 /* Harita */
 .map-area { position: relative; min-height: 0; }
-.map { position: absolute; inset: 0; background: var(--page); }
+/* MapLibre kendi CSS'inde .maplibregl-map { position: relative } verir ve
+   bu dosyadan SONRA yüklenir. Seçici daha özgül olmazsa kutu göreli konuma
+   düşer, inset yok sayılır, yükseklik 0 olur ve harita hiç görünmez. */
+.map-area > .map { position: absolute; inset: 0; background: var(--page); }
 
 .map-notice {
   position: absolute;
