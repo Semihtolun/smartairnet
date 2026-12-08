@@ -33,6 +33,33 @@ gösteren, aralarındaki ilişkiyi analiz eden bir web sitesi. TÜBİTAK 2209-A
   $env:OPENAQ_API_KEY = "..."
   ```
   `ReadAllBytes` için göreli yol (`..\`) kullanmayın; .NET yanlış klasöre çözüyor.
+- cron-job.org'daki GitHub anahtarı (`cron-veri-toplama`) yalnızca cron-job.org'da durur;
+  koda, sohbete, ekran görüntüsüne girmez. Ayrıntı: "Otomatik veri toplama" bölümü.
+
+## Otomatik veri toplama (zamanlayıcı)
+
+GitHub'ın kendi zamanlayıcısı `*/15` yazılsa da işleri **günde 2–3 kez, rastgele
+dakikalarda** başlatıyor (Aralık 2026'da gözlendi). Bu yüzden "Veri Toplama" iş akışı
+dışarıdan tetikleniyor:
+
+- **cron-job.org**, her 15 dakikada GitHub API'ye `POST` atar:
+  `https://api.github.com/repos/Semihtolun/smartairnet/actions/workflows/collect.yml/dispatches`,
+  gövde `{"ref":"main"}`, başlıklar `Authorization: Bearer <anahtar>`,
+  `Accept: application/vnd.github+json`, `X-GitHub-Api-Version: 2022-11-28`,
+  `Content-Type: application/json`. Başarılı yanıt **204**.
+- **Anahtar:** Semihtolun hesabında ince ayarlı (fine-grained) token `cron-veri-toplama`;
+  yalnızca bu depo, yalnızca **Actions: Read and write**. **Son günü 7 Aralık 2027.**
+- **Süre dolunca:** veri toplama sessizce günde 2–3 tura düşer (hata vermez).
+  GitHub → Settings → Developer settings → Personal access tokens → anahtarı yenile
+  (Regenerate) → cron-job.org'da görevin `Authorization` başlığını güncelle → Test run → 204.
+- **API sürümü** `2022-11-28` Mart 2028'de kapanıyor; anahtarı yenilerken
+  `X-GitHub-Api-Version` değerini de güncel sürüme çekin.
+- **Durdurmak:** cron-job.org'da görevi Disable edin ya da anahtarı GitHub'dan silin.
+  Sistem GitHub'ın kendi zamanlayıcısıyla çalışmaya devam eder; veri kaybolmaz.
+- **Kontrol:** GitHub → Actions → Veri Toplama; satırlar 15 dk arayla `workflow_dispatch`
+  olarak dizilmeli. Ya da Firestore `snapshots/latest.updated` alanı.
+- **Kota:** TomTom ~1.300 istek/gün (sınır 2.500), Firestore ~200 yazma/gün (sınır 20.000),
+  Actions public depoda ücretsiz.
 
 ## Veri kaynakları
 
@@ -55,6 +82,8 @@ gösteren, aralarındaki ilişkiyi analiz eden bir web sitesi. TÜBİTAK 2209-A
 4. **Snapshot şeması:** her tur tek doküman (`snapshots/{ts}` + `snapshots/latest`).
    İstasyon başına doküman yazmayın: Firestore ücretsiz yazma sınırını (20.000/gün) aşar.
 5. **Zamanlayıcı GitHub Actions'ta, Vercel'de değil.** Vercel Hobby cron günde 1 kez çalışır.
+   GitHub'ın kendi zamanlaması düzensiz olduğu için tetikleme dışarıdan, cron-job.org'dan
+   yapılır (bkz. "Otomatik veri toplama").
 6. **Taban harita OpenFreeMap (vektör, anahtarsız).** CARTO API anahtarı istiyor;
    gri tonlu OSM PNG karoları bulanıktı. MapLibre'de metin katmanı (glyphs) EKLEMEYİN:
    dış font sunucusu "Unimplemented type: 4" hatasıyla haritayı bozdu.
@@ -67,13 +96,30 @@ gösteren, aralarındaki ilişkiyi analiz eden bir web sitesi. TÜBİTAK 2209-A
 11. **Analizde ham korelasyon yetmez:** `analysis/analyze.py` meteorolojiyi (rüzgâr, sıcaklık,
     sınır tabakası) kontrol eden kısmi korelasyon kullanır. Raporda ikisi birlikte verilir.
 
+12. **`snapshots/latest` birleştirilir, baştan yazılmaz** (`firestore_client.merge_latest`).
+    Her tur her kaynağı çekmez; baştan yazılırsa site çoğu zaman 4 ilin trafiğini gösterir,
+    hava ve meteoroloji saatin dörtte üçünde boş kalır. Trafik plaka plaka birleşir; gelmeyen
+    alan önceki değerinde kalır. `updated` alanı her grubun son toplanma zamanını tutar.
+    Geçmiş kaydı (`snapshots/{ts}`) yalnızca o turun ham verisidir; analiz bundan etkilenmez.
+13. **Toplama zamanı verinin yaşına göre** (`config.is_due`), saat dilimine göre değil.
+    Eski `should_run` saatlik kaynakları yalnızca :00–:14 arasında başlayan turda
+    çalıştırıyordu; GitHub'ın rastgele saatli turlarının hiçbiri denk gelmeyince Firestore
+    28 Kasım–4 Aralık arasında hiç güncellenmedi. `should_run` yalnızca son toplama zamanı
+    okunamadığında yedektir.
+14. **TomTom secret adı:** GitHub'da `NEXT_PUBLIC_TOMTOM_KEY` olarak kayıtlı; `collect.yml`
+    `TOMTOM_API_KEY` yoksa onu kullanır. Secret'ı yeniden adlandırmanız gerekmez.
+15. **Harita kutusu `.map-area > .map` seçicisiyle konumlanır.** `maplibre-gl.css`,
+    `.maplibregl-map { position: relative }` verir ve `globals.css`'ten sonra yüklenir;
+    yalın `.map` seçicisi ezilir, kutunun yüksekliği 0 olur ve harita hiç görünmez.
+
 ## Sıradaki işler
 
 1. Bakanlık indirme sayfasından (sim.csb.gov.tr/STN/STN_Report/StationDataDownloadNew)
    örnek dosya → içe aktarma betiği yazılacak.
 2. CİMER başvurusu (Bakanlık'tan canlı veri izni).
-3. GitHub Actions secrets: `TOMTOM_API_KEY`, `FIREBASE_SERVICE_ACCOUNT`, `OPENAQ_API_KEY`.
-4. Vercel'e yayın (Root Directory: `web`). `npm run build` hiç çalıştırılmadı (geliştirme ortamında npm kapalı); ilk derleme Vercel'de olacak, TypeScript hatası çıkarsa logdan düzeltilecek.
+3. ~~GitHub Actions secrets~~ — tanımlı (`FIREBASE_SERVICE_ACCOUNT`, `NEXT_PUBLIC_TOMTOM_KEY`,
+   `OPENAQ_API_KEY`); Aralık 2026'dan beri her 15 dakikada veri toplanıyor.
+4. Vercel'e yayın (Root Directory: `web`). Yerel `npm run build` Aralık 2026'da `tasarim/refract` dalında başarıyla geçti (tip kontrolü dahil); `main` üzerinde ayrıca denenmedi.
 5. ~~`web/lib/aqi.ts` eşik değerleri~~ — ulusal tabloyla doğrulandı (Kasım 2026); PM2.5 indekse katılmaz, CO eklendi.
 6. ~~İl zaman serisi sayfası~~ — `/il/[plate]` yapıldı (yalnızca ölçüm; trafik ve PM10 ayrı grafiklerde, çift eksen yok).
 7. Tahmin modeli, kullanılabilirlik testi (SUS) — form takvimine göre.
