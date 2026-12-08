@@ -58,7 +58,7 @@ dışarıdan tetikleniyor:
   Sistem GitHub'ın kendi zamanlayıcısıyla çalışmaya devam eder; veri kaybolmaz.
 - **Kontrol:** GitHub → Actions → Veri Toplama; satırlar 15 dk arayla `workflow_dispatch`
   olarak dizilmeli. Ya da Firestore `snapshots/latest.updated` alanı.
-- **Kota:** TomTom ~2.230 istek/gün (sınır 2.500; hesap `config.py` başında), Firestore ~200 yazma/gün (sınır 20.000),
+- **Kota:** TomTom ~1.950 istek/gün (81 il × saatlik; sınır 2.500; hesap `config.py` başında), Firestore ~200 yazma/gün (sınır 20.000),
   Actions public depoda ücretsiz.
 
 ## Veri kaynakları
@@ -111,6 +111,15 @@ dışarıdan tetikleniyor:
 15. **Harita kutusu `.map-area > .map` seçicisiyle konumlanır.** `maplibre-gl.css`,
     `.maplibregl-map { position: relative }` verir ve `globals.css`'ten sonra yüklenir;
     yalın `.map` seçicisi ezilir, kutunun yüksekliği 0 olur ve harita hiç görünmez.
+
+16. **Trafik ölçüm noktası şehir içi caddede olmalı.** TomTom bir noktayı en yakın yol
+    parçasına bağlar; merkeze yakın bir nokta bile şehrin yanından geçen şehirlerarası yola
+    yapışabilir. Aralık 2026'da 18 ilde böyleydi (serbest akış 52–84 km/s): otoyol akışı
+    ölçülüyor, tıkanıklık düşük çıkıyordu. Yeni nokta seçerken: TomTom yol parçası şehir
+    içinde kalsın (merkeze ≤3,5 km), serbest akış 20–55 km/s, güvenilirlik ≥0,8, FRC3/FRC4
+    öncelikli. Koordinat `collector/data/provinces.json` VE `web/data/provinces.json`'da
+    aynı olmalı. Bu 18 ilin Aralık 2026 öncesi ölçümleri farklı yollardan; analizde
+    öncesi-sonrası karşılaştırılmamalı.
 
 ## Sıradaki işler
 
