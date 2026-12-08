@@ -58,7 +58,7 @@ dışarıdan tetikleniyor:
   Sistem GitHub'ın kendi zamanlayıcısıyla çalışmaya devam eder; veri kaybolmaz.
 - **Kontrol:** GitHub → Actions → Veri Toplama; satırlar 15 dk arayla `workflow_dispatch`
   olarak dizilmeli. Ya da Firestore `snapshots/latest.updated` alanı.
-- **Kota:** TomTom ~1.300 istek/gün (sınır 2.500), Firestore ~200 yazma/gün (sınır 20.000),
+- **Kota:** TomTom ~2.230 istek/gün (sınır 2.500; hesap `config.py` başında), Firestore ~200 yazma/gün (sınır 20.000),
   Actions public depoda ücretsiz.
 
 ## Veri kaynakları
