@@ -29,7 +29,10 @@ export default function About() {
           <tbody>
             <tr>
               <td>Trafik yoğunluğu</td>
-              <td>TomTom Traffic API. 81 il merkezinde bir ana arter, 15 dakikada bir.</td>
+              <td>
+                TomTom Traffic API. 81 il merkezinde şehir içinden geçen bir ana cadde, saatte
+                bir.
+              </td>
               <td><span className="state ok">Güncel</span></td>
             </tr>
             <tr>

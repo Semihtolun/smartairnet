@@ -2,10 +2,14 @@
 SmartAirNet — merkezi konfigürasyon.
 
 Kota matematiği (TomTom ücretsiz katman: 2.500 tile-dışı istek/gün):
-    Tier 1 (4 il)  × 96 çalışma/gün  =   384 istek/gün
-    Tier 2 (77 il) × 12 çalışma/gün  =   924 istek/gün
-    ----------------------------------------------------
-    TOPLAM                              1.308 istek/gün   (kotanın %52'si)
+    81 il × 24 çalışma/gün  =  1.944 istek/gün   (kotanın %78'i)
+
+81 ilin tamamı saatlik: hava kalitesi ve meteoroloji de saatlik toplandığı
+için analizde her il için aynı saate düşen trafik–hava–meteoroloji üçlüsü
+olur (kısmi korelasyon bunu ister) ve hiçbir il diğerlerinden sık
+örneklenmez. Kalan ~550 istek, yeniden denemeler ve elle tetiklenen turlar
+için pay. Sıklığı artırmak ya da il başına nokta eklemek bu payı yer; önce
+hesabı güncelleyin.
 
 Open-Meteo (10.000 çağrı/gün, 5.000/saat): tek çağrıda 1.000 koordinata kadar
 veri döndüğü için 81 il = 1 çağrı. Saatlik = 24 çağrı/gün.
@@ -24,8 +28,8 @@ BASE_DIR = Path(__file__).resolve().parent
 # periyodu vardır; `should_run` fonksiyonu hangi kaynağın bu turda çalışacağına
 # karar verir. Böylece tek workflow ile farklı sıklıklar yönetilir.
 
-TIER1_EVERY_MINUTES = 15    # odak iller: her çalışmada
-TIER2_EVERY_MINUTES = 120   # diğer 77 il: 2 saatte bir
+TIER1_EVERY_MINUTES = 60    # "odak" 4 il de artık saatte bir (kota hesabı yukarıda)
+TIER2_EVERY_MINUTES = 60    # diğer 77 il: saatte bir (kota hesabı yukarıda)
 AIR_EVERY_MINUTES = 60      # hava kalitesi: saatlik (kaynak zaten saatlik güncellenir)
 WEATHER_EVERY_MINUTES = 60  # meteoroloji: saatlik
 
