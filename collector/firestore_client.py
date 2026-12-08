@@ -77,8 +77,8 @@ def merge_latest(prev: dict, ts_iso: str, payload: dict) -> dict:
     """`latest` dokümanını bu turun verisiyle GÜNCELLER, silmez.
 
     Her tur her kaynağı çekmez (bkz. config.should_run): çoğu turda yalnızca
-    4 odak ilin trafiği gelir, hava ve meteoroloji saatte bir, diğer 77 ilin
-    trafiği iki saatte bir. `latest` her turda baştan yazılsaydı harita
+    4 odak ilin trafiği gelir; hava, meteoroloji ve diğer 77 ilin trafiği
+    saatte bir. `latest` her turda baştan yazılsaydı harita
     çoğu zaman 4 ilin trafiğini gösterir, hava/meteoroloji verisi de
     saatin dörtte üçünde kaybolurdu.
 

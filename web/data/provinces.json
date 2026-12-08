@@ -47,7 +47,7 @@
   { "plate": 46, "name": "Kahramanmaraş",  "lat": 37.5858, "lon": 36.9371, "tier": 2 },
   { "plate": 47, "name": "Mardin",         "lat": 37.3212, "lon": 40.7245, "tier": 2 },
   { "plate": 48, "name": "Muğla",          "lat": 37.2153, "lon": 28.3636, "tier": 2 },
-  { "plate": 49, "name": "Muş",            "lat": 38.9462, "lon": 41.7539, "tier": 2 },
+  { "plate": 49, "name": "Muş",            "lat": 38.7410, "lon": 41.4966, "tier": 2 },
   { "plate": 50, "name": "Nevşehir",       "lat": 38.6939, "lon": 34.6857, "tier": 2 },
   { "plate": 51, "name": "Niğde",          "lat": 37.9667, "lon": 34.6833, "tier": 2 },
   { "plate": 52, "name": "Ordu",           "lat": 40.9839, "lon": 37.8764, "tier": 2 },
