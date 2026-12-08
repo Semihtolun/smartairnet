@@ -38,7 +38,7 @@ gösteren, aralarındaki ilişkiyi analiz eden bir web sitesi. TÜBİTAK 2209-A
 
 | Veri | Kaynak | Durum |
 |---|---|---|
-| Trafik (sayısal) | TomTom Flow Segment Data, 81 il merkezi | Çalışıyor (81/81). 4 odak il 15 dk'da, diğer 77 il saatte bir (kota ~2.230/2.500 istek/gün, `config.py`) |
+| Trafik (sayısal) | TomTom Flow Segment Data, 81 il merkezi | Çalışıyor (81/81), hepsi saatte bir (kota ~1.950/2.500 istek/gün, `config.py`). Noktalar şehir içi caddede (Aralık 2026'da 18 il düzeltildi) |
 | Trafik (harita) | TomTom Flow Tiles, tarayıcıdan | Çalışıyor |
 | Meteoroloji | Open-Meteo (model) | Çalışıyor; analizde kontrol değişkeni |
 | Hava kalitesi (ölçüm) | OpenAQ v3 | **Türkiye verisi bir aydan eski** (Kasım 2026) — pratikte boş |

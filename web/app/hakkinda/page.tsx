@@ -30,8 +30,8 @@ export default function About() {
             <tr>
               <td>Trafik yoğunluğu</td>
               <td>
-                TomTom Traffic API. 81 il merkezinde bir ana arter; saatte bir, İstanbul, Ankara,
-                İzmir ve Trabzon'da 15 dakikada bir.
+                TomTom Traffic API. 81 il merkezinde şehir içinden geçen bir ana cadde, saatte
+                bir.
               </td>
               <td><span className="state ok">Güncel</span></td>
             </tr>
