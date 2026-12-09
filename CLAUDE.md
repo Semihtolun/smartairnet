@@ -70,7 +70,7 @@ dışarıdan tetikleniyor:
 | Meteoroloji | Open-Meteo (model) | Çalışıyor; analizde kontrol değişkeni |
 | Hava kalitesi (ölçüm) | OpenAQ v3 | **Türkiye verisi bir aydan eski** (Kasım 2026) — pratikte boş |
 | Hava kalitesi (model) | Open-Meteo / CAMS | Toplanıyor ama haritada GÖSTERİLMİYOR |
-| Hava kalitesi (resmî) | Bakanlık (sim.csb.gov.tr) | Canlı erişim için CİMER izni bekleniyor; geçmiş veri elle indirilecek |
+| Hava kalitesi (resmî) | Bakanlık (sim.csb.gov.tr) | Canlı erişim için Bakanlığa dilekçe (KTÜ üzerinden) hazırlandı, Aralık 2026; cevap bekleniyor. Geçmiş veri elle indirilecek |
 
 ## Alınan kararlar (değiştirmeden önce okuyun)
 
@@ -125,9 +125,10 @@ dışarıdan tetikleniyor:
 
 1. Bakanlık indirme sayfasından (sim.csb.gov.tr/STN/STN_Report/StationDataDownloadNew)
    örnek dosya → içe aktarma betiği yazılacak.
-2. CİMER başvurusu (Bakanlık'tan canlı veri izni).
+2. Bakanlığa veri erişim dilekçesi (canlı saatlik veri, istasyon listesi, geçmiş veri, sitede
+   gösterim izni): taslak hazır; bölüm/iletişim bilgisi ve imzalarla KTÜ üzerinden gönderilecek.
 3. ~~GitHub Actions secrets~~ — tanımlı (`FIREBASE_SERVICE_ACCOUNT`, `NEXT_PUBLIC_TOMTOM_KEY`,
-   `OPENAQ_API_KEY`); Aralık 2026'dan beri her 15 dakikada veri toplanıyor.
+   `OPENAQ_API_KEY`); Aralık 2026'dan beri tetikleme 15 dakikada bir, toplama saatte bir.
 4. Vercel'e yayın (Root Directory: `web`). Yerel `npm run build` Aralık 2026'da `tasarim/refract` dalında başarıyla geçti (tip kontrolü dahil); `main` üzerinde ayrıca denenmedi.
 5. ~~`web/lib/aqi.ts` eşik değerleri~~ — ulusal tabloyla doğrulandı (Kasım 2026); PM2.5 indekse katılmaz, CO eklendi.
 6. ~~İl zaman serisi sayfası~~ — `/il/[plate]` yapıldı (yalnızca ölçüm; trafik ve PM10 ayrı grafiklerde, çift eksen yok).
