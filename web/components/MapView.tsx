@@ -25,6 +25,8 @@ import {
 } from "@/lib/palette";
 import provinces from "@/data/provinces.json";
 import { locative } from "@/lib/tr";
+import { firstSymbolLayer, FLOW_TILES, HARITA_DILI, STYLE_URL, TOMTOM_KEY } from "@/lib/harita";
+import type { Yogunluk } from "@/lib/yogunluk";
 import { IconRoad, IconThermo, IconWind, WindArrow } from "@/components/Icons";
 
 type Layer = "air" | "traffic" | "meteo";
@@ -49,24 +51,10 @@ type Province = { plate: number; name: string; lat: number; lon: number };
  * EKLEMEYİN; dış font sunucusu haritayı bozmuştu (karar 6).
  */
 
-const TOMTOM_KEY = process.env.NEXT_PUBLIC_TOMTOM_KEY ?? "";
-
-// relative-delay: yalnızca gecikmeli yolları çizer (karar 8).
-const FLOW_TILES = `https://api.tomtom.com/traffic/map/4/tile/flow/relative-delay/{z}/{x}/{y}.png?key=${TOMTOM_KEY}&thickness=12`;
-
 const STATION_ZOOM = 7.5;
 const LIST_PREVIEW = 10;
 
-const STYLE_URL: Record<Theme, string> = {
-  light: "https://tiles.openfreemap.org/styles/positron",
-  dark: "https://tiles.openfreemap.org/styles/dark",
-};
-
 const PROVINCES = provinces as Province[];
-
-function firstSymbolLayer(m: maplibregl.Map): string | undefined {
-  return m.getStyle().layers?.find((l) => l.type === "symbol")?.id;
-}
 
 // --- Biçimlendirme ------------------------------------------------------------
 
@@ -335,6 +323,7 @@ export default function MapView({ snapshot }: { snapshot: any }) {
       minZoom: 4,
       maxZoom: 16,
       attributionControl: { compact: true },
+      locale: HARITA_DILI,
     });
     map.current = m;
     m.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-right");
@@ -546,11 +535,35 @@ export default function MapView({ snapshot }: { snapshot: any }) {
     m.setLayoutProperty("station-circles", "visibility", showStations ? "visible" : "none");
   }, [ready, snapshot, layer, theme]);
 
-  // Listeden bir il seçilince haritayı oraya götür ve bilgi kutusunu aç
+  // Listeden bir il seçilince haritayı oraya götür ve bilgi kutusunu aç.
+  // Trafik katmanında ardından ilin ŞU AN en yoğun yerine yakınlaşılır.
+  const secim = useRef(0);
   const focusProvince = (plate: number) => {
     const m = map.current;
     const p = PROVINCES.find((q) => q.plate === plate);
     if (!m || !p) return;
+    const bu = ++secim.current;
+    if (layer === "traffic") {
+      fetch(`/api/yogun?plate=${plate}`)
+        .then((r) => (r.ok ? (r.json() as Promise<Yogunluk>) : null))
+        .then((d) => {
+          const y = d?.yerler[0];
+          // Bu arada başka il seçildiyse ya da harita yenilendiyse dokunma
+          if (!y || bu !== secim.current || m !== map.current) return;
+          m.flyTo({ center: [y.lon, y.lat], zoom: 13, duration: 1600 });
+          clickPopup.current?.remove();
+          clickPopup.current = new maplibregl.Popup({ offset: 14, className: "sa-popup", maxWidth: "270px" })
+            .setLngLat([y.lon, y.lat])
+            .setHTML(
+              `<div class="sa-tip"><div class="sa-tip-sub">${esc(p.name)} ilinde şu an en yoğun yer</div>
+                <div class="sa-tip-name">${esc(y.yol ?? (y.semt ? `${y.semt} civarı` : "Adı bilinmeyen yol"))}</div>
+                <div class="sa-tip-value">%${Math.round(y.yavaslama * 100)}<span>boş yola göre yavaş</span></div>
+                ${historyLink(plate)}</div>`
+            )
+            .addTo(m);
+        })
+        .catch(() => {});
+    }
     m.flyTo({ center: [p.lon, p.lat], zoom: Math.max(m.getZoom(), 7), duration: 900 });
     clickPopup.current?.remove();
     clickPopup.current = new maplibregl.Popup({ offset: 14, className: "sa-popup", maxWidth: "270px" })

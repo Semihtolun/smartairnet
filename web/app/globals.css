@@ -22,6 +22,8 @@
   --surface: oklch(99.7% 0.004 95);
   --surface-2: oklch(96.4% 0.006 95);
   --surface-3: oklch(93.6% 0.008 95);
+  /* Grafik bilgi kutuları (HistoryCharts) bu adı kullanıyor */
+  --surface-raised: var(--surface);
   --ink: oklch(23% 0.035 245);
   --ink-2: oklch(36% 0.035 245);
   --ink-muted: oklch(50% 0.025 240);
@@ -549,7 +551,7 @@ a.button-clear, a.button-clear:hover {
   background: var(--surface);
   color: var(--ink);
   box-shadow: var(--edge-light), var(--shadow-float);
-  font-family: inherit;
+  font-family: var(--font-sans);
 }
 .sa-popup .maplibregl-popup-tip { display: none; }
 .sa-popup .maplibregl-popup-close-button { color: var(--ink-muted); font-size: 18px; padding: 2px 8px; }
@@ -683,6 +685,55 @@ a.button-clear, a.button-clear:hover {
   font-size: 0.9rem;
   padding: 0 16px;
 }
+
+/* Şu an en yoğun yer */
+.yogun header p { max-width: 75ch; font-size: 0.95rem; color: var(--ink-2); }
+.yogun-govde { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 20px; }
+.yogun-harita {
+  height: 400px;
+  min-width: 0;
+  border-radius: var(--radius-inner);
+  overflow: hidden;
+  background: var(--surface-2);
+}
+.yogun-liste { width: 250px; }
+.yogun-liste ol { margin: 0 0 4px; padding: 0; list-style: none; }
+.yogun-liste li + li { border-top: 1px solid var(--hairline); }
+.yogun-liste li button {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  width: 100%;
+  padding: 12px 10px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.yogun-liste li button:hover { background: var(--accent-soft); }
+.yogun-liste strong { display: block; font-weight: 500; line-height: 1.35; }
+.yogun-liste small { display: block; margin-top: 3px; font-size: 0.8rem; line-height: 1.4; color: var(--ink-muted); }
+.yogun-liste .link-button { padding-left: 10px; }
+
+.yogun-sira, .yogun-isaret {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: 2px solid var(--accent);
+  background: var(--surface);
+  color: var(--accent);
+  font: 600 0.82rem/1 var(--font-sans);
+}
+.yogun-isaret { width: 32px; height: 32px; padding: 0; cursor: pointer; box-shadow: 0 3px 10px oklch(20% 0.04 240 / 0.35); }
+.yogun-isaret.secili, .yogun-liste button[aria-pressed="true"] .yogun-sira { background: var(--accent); color: var(--on-accent); }
+.yogun-isaret.secili { width: 38px; height: 38px; z-index: 2; }
+.yogun-not { margin: 14px 0 10px; max-width: 75ch; font-size: 0.82rem; color: var(--ink-muted); }
 
 /* Veri ve yöntem */
 .prose { max-width: 68ch; }
@@ -934,6 +985,10 @@ html { scroll-padding-top: calc(var(--topbar-h) + 16px); }
   .kusak .bolum { padding-top: 48px; padding-bottom: 48px; }
   .kunye div { grid-template-columns: minmax(0, 1fr); gap: 2px; }
   .kapanis { padding-bottom: 64px; }
+
+  .yogun-govde { grid-template-columns: minmax(0, 1fr); }
+  .yogun-harita { height: 320px; }
+  .yogun-liste { width: auto; }
   .select, .select select { width: 100%; min-width: 0; }
 }
 

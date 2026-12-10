@@ -126,6 +126,12 @@ dışarıdan tetikleniyor:
     Tekirdağ); 11 Aralık 2026'da düzeltildi (İstanbul: Barbaros Bulvarı). Bu illerin o
     tarihten önceki trafik verisi de sonrasıyla karşılaştırılmamalı.
 
+17. **"İldeki en yoğun yer" analize girmez.** `/api/yogun` (`web/lib/yogunluk.ts`) TomTom
+    vektör akış karolarından ildeki yavaşlamış yolları bulur; yalnızca haritada yer göstermek
+    içindir. Analiz, il merkezindeki sabit ölçüm noktasını kullanır (karar 16): yeri her saat
+    değişen bir ölçüm zaman serisi olarak karşılaştırılamaz. Karo kotasından (50.000/gün) düşer,
+    toplayıcının 2.500'lük kotasına dokunmaz; il başına 10 dakika önbelleklidir.
+
 ## Sıradaki işler
 
 1. Bakanlık indirme sayfasından (sim.csb.gov.tr/STN/STN_Report/StationDataDownloadNew)
