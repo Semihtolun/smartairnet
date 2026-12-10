@@ -1,6 +1,8 @@
+import { unstable_cache } from "next/cache";
 import type { Wind } from "@/components/AirField";
-import { db, type Snapshot } from "@/lib/firebase";
+import { db, type Snapshot, type WeatherRecord } from "@/lib/firebase";
 import { dominantPollutant } from "@/lib/aqi";
+import { ortanca } from "@/lib/karisim";
 import provinces from "@/data/provinces.json";
 
 /**
@@ -46,3 +48,37 @@ export function hazeOf(snapshot: Snapshot): number {
   if (!measured.length) return 0.3;
   return measured.filter((d) => d!.category.level > 0).length / measured.length;
 }
+
+export type KarisimNokta = { ts: string; m: number };
+
+/**
+ * Son 24 saatte illerin ortanca karışım yüksekliği (tanıtım sayfasındaki
+ * grafik). Günde ~50 geçmiş kayıt okur; Firestore kotası için sonuç
+ * saatte bir yenilenir ve yalnızca gereken alanlar çekilir.
+ */
+export const getKarisimGunu = unstable_cache(
+  async (): Promise<KarisimNokta[]> => {
+    try {
+      const since = new Date(Date.now() - 24 * 3600_000).toISOString().replace(/\.\d{3}Z$/, "Z");
+      const q = await db()
+        .collection("snapshots")
+        .where("ts", ">=", since)
+        .orderBy("ts")
+        .select("ts", "weather")
+        .get();
+      return q.docs
+        .filter((d) => d.id !== "latest")
+        .map((d) => {
+          const { ts, weather } = d.data() as { ts: string; weather?: WeatherRecord[] };
+          const v = (weather ?? []).map((w) => w.boundary_layer_height).filter((x): x is number => x != null);
+          return v.length >= 60 ? { ts, m: Math.round(ortanca(v)) } : null;
+        })
+        .filter((x): x is KarisimNokta => x !== null);
+    } catch (err) {
+      console.warn("Karışım yüksekliği geçmişi okunamadı:", (err as Error).message);
+      return [];
+    }
+  },
+  ["karisim-gunu"],
+  { revalidate: 3600 }
+);

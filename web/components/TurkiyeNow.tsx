@@ -1,18 +1,16 @@
-import type { CSSProperties } from "react";
 import AirField, { type Wind } from "@/components/AirField";
-import { TRAFFIC_LEVELS, trafficLevel } from "@/lib/aqi";
-import type { TrafficRecord } from "@/lib/firebase";
+import type { WeatherRecord } from "@/lib/firebase";
 import { LAT0, LAT1, LON0, LON1 } from "@/lib/geo";
-import { TRAFFIC_RAMP } from "@/lib/palette";
+import { KARISIM, karisimLevel, karisimRenk } from "@/lib/karisim";
 import { TURKIYE_PATH } from "@/lib/turkiye";
 import provinces from "@/data/provinces.json";
 
 /**
- * Tanıtım sayfasının görseli: şu anki Türkiye.
+ * Tanıtım sayfasının görseli: şu an Türkiye'nin havası.
  *
- * 81 il merkezi gerçek konumunda bir nokta; rengi ve büyüklüğü o anki
- * trafik tıkanıklığı. Arkada, aynı izdüşümde, anlık rüzgâr akar. Hepsi
- * Firestore'daki son kayıttan çizilir; ölçümü olmayan il boş halkadır.
+ * 81 il merkezi gerçek konumunda bir nokta; koyuluğu havanın ne kadar
+ * sıkışık olduğu (karışım yüksekliği). Arkada, aynı izdüşümde, anlık
+ * rüzgâr akar. İkisi de Firestore'daki son kayıttan.
  *
  * Harita kütüphanesi yüklenmez (SVG + tuval): ilk açılış hafif kalsın.
  */
@@ -35,27 +33,18 @@ const LABELS: Record<number, [number, number, "start" | "middle" | "end"]> = {
 const x = (lon: number) => ((lon - LON0) / (LON1 - LON0)) * W;
 const y = (lat: number) => ((LAT1 - lat) / (LAT1 - LAT0)) * H;
 
-/** İki tema değeri de lib/palette.ts'den; hangisinin geçerli olduğunu CSS seçer. */
-function ramp(level: number): CSSProperties {
-  return { "--sw-light": TRAFFIC_RAMP.light[level], "--sw-dark": TRAFFIC_RAMP.dark[level] } as CSSProperties;
-}
-
 export default function TurkiyeNow({
-  traffic,
+  weather,
   winds,
   haze,
   caption,
 }: {
-  traffic: TrafficRecord[];
+  weather: WeatherRecord[];
   winds: Wind[];
   haze: number;
   caption: string;
 }) {
-  const byPlate = new Map(traffic.map((t) => [t.plate, t]));
-  // Yoğun iller üstte çizilsin
-  const dots = (provinces as Province[])
-    .map((p) => ({ p, idx: byPlate.get(p.plate)?.idx ?? null }))
-    .sort((a, b) => (a.idx ?? -1) - (b.idx ?? -1));
+  const byPlate = new Map(weather.map((w) => [w.plate, w]));
 
   return (
     <figure className="turkiye">
@@ -63,22 +52,19 @@ export default function TurkiyeNow({
         <AirField winds={winds} haze={haze} />
         <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={caption}>
           <path className="turkiye-kara" d={TURKIYE_PATH} />
-          {dots.map(({ p, idx }) => {
-            const lvl = trafficLevel(idx);
-            return lvl ? (
+          {(provinces as Province[]).map((p) => {
+            const blh = byPlate.get(p.plate)?.boundary_layer_height;
+            if (blh == null) return null;
+            return (
               <circle
                 key={p.plate}
                 className="il-dot"
                 cx={x(p.lon)}
                 cy={y(p.lat)}
-                r={5.5 + Math.max(0, idx!) * 7}
-                style={ramp(lvl.level)}
+                r={6.5}
+                style={karisimRenk(karisimLevel(blh))}
               >
-                <title>{`${p.name}: %${Math.round(idx! * 100)} tıkanıklık`}</title>
-              </circle>
-            ) : (
-              <circle key={p.plate} className="il-dot il-dot-bos" cx={x(p.lon)} cy={y(p.lat)} r={5}>
-                <title>{`${p.name}: veri yok`}</title>
+                <title>{`${p.name}: hava ${Math.round(blh).toLocaleString("tr-TR")} metreye kadar karışabiliyor`}</title>
               </circle>
             );
           })}
@@ -96,14 +82,17 @@ export default function TurkiyeNow({
       </div>
       <figcaption>
         <p>{caption}</p>
-        <ul className="turkiye-lejant" aria-label="Trafik renkleri">
-          {TRAFFIC_LEVELS.map((l) => (
-            <li key={l.label}>
-              <span className="swatch" style={ramp(l.level)} aria-hidden="true" />
-              {l.label}
-            </li>
-          ))}
-        </ul>
+        <div className="turkiye-lejant">
+          <span>Havanın karıştığı yükseklik:</span>
+          <ul>
+            {KARISIM.map((k, i) => (
+              <li key={k.label}>
+                <span className="swatch" style={karisimRenk(i)} aria-hidden="true" />
+                {k.label}
+              </li>
+            ))}
+          </ul>
+        </div>
       </figcaption>
     </figure>
   );

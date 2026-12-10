@@ -1,24 +1,27 @@
 import Link from "next/link";
+import HavaGunu from "@/components/HavaGunu";
 import TurkiyeNow from "@/components/TurkiyeNow";
-import { getSnapshot, hazeOf, windVectors } from "@/lib/snapshot";
-import { locative } from "@/lib/tr";
+import { ortanca } from "@/lib/karisim";
+import { getKarisimGunu, getSnapshot, hazeOf, windVectors } from "@/lib/snapshot";
 
 export const revalidate = 300;
 
+/** Grafiğin anlamlı olması için gereken en az saatlik kayıt. */
+const EN_AZ_SAAT = 12;
+
 /**
  * Tanıtım sayfası: siteye ilk gelen kişi haritadan önce projenin ne
- * olduğunu, neden yapıldığını ve TÜBİTAK 2209-A ile ilişkisini görür.
- * Harita /harita adresindedir.
+ * olduğunu ve TÜBİTAK 2209-A ile ilişkisini görür. Odak HAVA; trafik,
+ * havayı etkileyen nedenlerden biri olarak anlatılır. Harita /harita'da.
  */
 export default async function Home() {
-  const { snapshot } = await getSnapshot();
+  const [{ snapshot }, gun] = await Promise.all([getSnapshot(), getKarisimGunu()]);
 
-  const traffic = snapshot?.traffic ?? [];
-  const busiest = traffic
-    .filter((t) => t.idx != null && !t.low_conf)
-    .sort((a, b) => b.idx! - a.idx!)[0];
-  const time = snapshot?.ts
-    ? new Date(snapshot.ts).toLocaleString("tr-TR", {
+  const weather = snapshot?.weather ?? [];
+  const blh = weather.map((w) => w.boundary_layer_height).filter((v): v is number => v != null);
+  const ts = snapshot?.updated?.weather ?? snapshot?.ts;
+  const time = ts
+    ? new Date(ts).toLocaleString("tr-TR", {
         timeZone: "Europe/Istanbul",
         day: "numeric",
         month: "long",
@@ -27,81 +30,109 @@ export default async function Home() {
       })
     : null;
   const caption =
-    busiest && time
-      ? `${time}: trafik en yoğun ${locative(busiest.name)}, serbest akıştan %${Math.round(busiest.idx! * 100)} yavaş. ` +
-        "Her nokta bir il merkezi, çizgiler o anki rüzgâr."
-      : "Her nokta bir il merkezi. Trafik verisi şu an alınamadı.";
+    blh.length && time
+      ? `${time}: illerin yarısında hava yerden en çok ${Math.round(ortanca(blh)).toLocaleString("tr-TR")} metreye ` +
+        "kadar karışabiliyor. Bu tabaka alçaldıkça kirlilik yere yakın birikir. Çizgiler o anki rüzgâr. " +
+        "Hava modeli: Open-Meteo."
+      : "Türkiye'nin havası. Hava verisi şu an alınamadı.";
 
   return (
     <main className="tanitim">
       <section className="acilis" aria-labelledby="acilis-baslik">
         <div className="acilis-metin">
-          <h1 id="acilis-baslik">Trafik, soluduğumuz havayı ne kadar etkiliyor?</h1>
+          <h1 id="acilis-baslik">Soluduğumuz havayı ne kirletiyor?</h1>
           <div>
             <p>
-              SmartAirNet, bu sorunun yanıtını arayan, TÜBİTAK 2209-A destekli bir öğrenci araştırma
-              projesi. 81 il merkezinde trafiği her saat ölçüyor, havayla ilişkisini inceliyor ve
-              sonuçları herkese açık bir haritada gösteriyoruz.
+              SmartAirNet, Türkiye'nin 81 ilinde havanın neden kirlendiğini araştıran, TÜBİTAK 2209-A
+              destekli bir öğrenci projesi. Rüzgârın, durgun havanın ve trafiğin payını birbirinden
+              ayırmaya çalışıyoruz.
             </p>
             <div className="acilis-dugmeler">
-              <Link href="/harita" className="button">Haritayı aç</Link>
+              <Link href="/harita" className="button">Havayı haritada gör</Link>
               <a href="#proje" className="button button-clear">Projeyi tanıyın</a>
             </div>
           </div>
         </div>
         <TurkiyeNow
-          traffic={traffic}
+          weather={weather}
           winds={snapshot ? windVectors(snapshot) : []}
           haze={snapshot ? hazeOf(snapshot) : 0.3}
           caption={caption}
         />
       </section>
 
-      <section id="proje" className="bolum bolum-ikili" aria-labelledby="neden-baslik">
-        <h2 id="neden-baslik">Neden bu projeyi yapıyoruz?</h2>
-        <div className="bolum-metin">
-          <p>
-            Trafik yoğunluğu ile hava kirliliği çoğu zaman ayrı yerlerde, ayrı verilerle izleniyor.
-            İkisini bir arada, kolay anlaşılır biçimde gösteren bir kaynak bulmak zor.
-          </p>
-          <p>
-            Aradaki ilişkiyi ölçmek de göründüğü kadar basit değil. Rüzgârsız bir günde, trafik hiç
-            değişmese bile hava kirlenir. İki sayıyı yan yana koymak bu yüzden yanıltır; önce
-            rüzgârın ve havanın payını ayırmak gerekir. Bu projede yapmaya çalıştığımız şey bu.
-          </p>
+      <section id="proje" className="bolum" aria-labelledby="neden-baslik">
+        <div className="bolum-ikili">
+          <h2 id="neden-baslik">Aynı şehrin havası neden bir gün temiz, ertesi gün kirli?</h2>
+          <div className="bolum-metin">
+            <p>
+              Çünkü havayı yalnızca ona karışan duman ve egzoz belirlemez; havanın bunları ne kadar
+              dağıtabildiği de belirler. Rüzgârlı bir günde kirlilik dağılıp gider. Durgun ve soğuk
+              bir günde ise yere yakın, ince bir tabakada sıkışır. Bu tabaka gün içinde de değişir:
+              gece alçalır, güneş yeri ısıttıkça yükselir.
+            </p>
+            <p>
+              Kirliliğin asıl nedenini bulmak için önce havanın kendi etkisini hesaba katmak gerekir.
+              Bu projede yapmaya çalıştığımız şey bu.
+            </p>
+          </div>
         </div>
+
+        {gun.length >= EN_AZ_SAAT && (
+          <figure className="grafik">
+            <figcaption>
+              <strong>Kirli hava yerden kaç metreye kadar dağılabildi?</strong>
+              <span>Son 24 saat, 81 ilin ortanca değeri. Hava modeli: Open-Meteo.</span>
+            </figcaption>
+            <HavaGunu data={gun} />
+          </figure>
+        )}
       </section>
 
-      <section className="bolum" aria-labelledby="nasil-baslik">
-        <h2 id="nasil-baslik">Nasıl çalışıyor?</h2>
-        <ol className="adimlar">
+      <section className="bolum" aria-labelledby="neye-baslik">
+        <h2 id="neye-baslik">Neye bakıyoruz?</h2>
+        <ul className="adimlar">
           <li>
-            <h3>Topluyoruz</h3>
+            <h3>Havadaki kirlilik</h3>
             <p>
-              81 il merkezinde, şehir içinden geçen bir ana caddenin anlık hızını saatte bir
-              kaydediyoruz. Aynı saatin rüzgârını, sıcaklığını ve karışım yüksekliğini de alıyoruz.
+              İnce toz (PM10 ve PM2.5), azot dioksit, kükürt dioksit ve ozon. Bakanlık
+              istasyonlarının doğrulanmış ölçümlerini kullanıyoruz.
             </p>
           </li>
           <li>
-            <h3>Ayırıyoruz</h3>
+            <h3>Havanın hareketi</h3>
             <p>
-              Rüzgârın, sıcaklığın ve karışım yüksekliğinin kirliliğe etkisini istatistikle
-              çıkarıyoruz. Geriye trafik ile kirlilik arasındaki asıl ilişki kalıyor.
+              Rüzgâr, sıcaklık ve havanın karışabildiği yükseklik. 81 il için her saat kaydediyoruz;
+              kirliliğin kalıp kalmayacağını çoğu zaman bunlar belirliyor.
             </p>
           </li>
           <li>
-            <h3>Gösteriyoruz</h3>
+            <h3>Havayı kirletenler</h3>
             <p>
-              Harita anlık durumu, il grafikleri son günleri gösteriyor. Ölçümü olmayan yeri boş
-              bırakıyoruz; tahminle doldurmuyoruz.
+              İlk olarak trafiği inceliyoruz. 81 il merkezinde akışı saat başı ölçüyor, havanın kendi
+              etkisini çıkardıktan sonra trafiğin payını arıyoruz.
             </p>
           </li>
-        </ol>
-        <p className="bolum-not">
-          Hava kalitesinin canlı resmî ölçümleri henüz haritada yok. Bu veriye erişmek için Çevre,
-          Şehircilik ve İklim Değişikliği Bakanlığı'na başvuru hazırlıyoruz.{" "}
-          <Link href="/hakkinda">Veri ve yöntemin ayrıntıları</Link>
-        </p>
+        </ul>
+      </section>
+
+      <section className="bolum bolum-ikili" aria-labelledby="olcum-baslik">
+        <div>
+          <p className="buyuk-rakam">15,7 milyon</p>
+          <p className="buyuk-rakam-ad">doğrulanmış saatlik hava ölçümü, 2024–2025</p>
+        </div>
+        <div className="bolum-metin">
+          <h2 id="olcum-baslik">Kirlilikte yalnızca ölçüme güveniyoruz</h2>
+          <p>
+            Analiz için Türkiye'nin resmî izleme istasyonlarının iki yıllık ölçümlerini topladık.
+            Hava kalitesi ölçümü olmayan bir şehri boş bırakıyoruz; tahminle doldurmuyoruz.
+          </p>
+          <p>
+            Canlı resmî ölçümler henüz haritada yok. Bu veriye erişmek için Çevre, Şehircilik ve İklim
+            Değişikliği Bakanlığı'na başvuru hazırlıyoruz.{" "}
+            <Link href="/hakkinda">Veri ve yöntemin ayrıntıları</Link>
+          </p>
+        </div>
       </section>
 
       <section className="kusak" aria-labelledby="tubitak-baslik">
@@ -144,7 +175,7 @@ export default async function Home() {
       </section>
 
       <section className="bolum kapanis" aria-labelledby="kapanis-baslik">
-        <h2 id="kapanis-baslik">Şehrinizde trafik şu an nasıl?</h2>
+        <h2 id="kapanis-baslik">Şehrinizde hava şu an ne kadar hareketli?</h2>
         <Link href="/harita" className="button">Haritada bakın</Link>
         <p className="bolum-not">
           Sitedeki içerik proje ekibine aittir; TÜBİTAK'ın ya da üniversitenin resmî görüşü değildir.

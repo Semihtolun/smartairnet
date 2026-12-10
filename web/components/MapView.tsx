@@ -298,8 +298,11 @@ export default function MapView({ snapshot }: { snapshot: any }) {
   const trafficRanked = useMemo(() => rankTraffic(trafficByPlate), [trafficByPlate]);
   const meteoRanked = useMemo(() => rankMeteo(weatherByPlate), [weatherByPlate]);
 
-  // Varsayılan katman: güncel hava ölçümü yoksa trafikle aç (boş haritayla karşılamasın)
-  const [layer, setLayer] = useState<Layer>(airRanked.length > 0 ? "air" : "traffic");
+  // Varsayılan katman: projenin odağı hava. Güncel hava ölçümü yoksa havanın
+  // hareketiyle (meteoroloji) aç; o da yoksa trafikle (boş haritayla karşılamasın).
+  const [layer, setLayer] = useState<Layer>(
+    airRanked.length > 0 ? "air" : meteoRanked.length > 0 ? "meteo" : "traffic"
+  );
   const [theme, setTheme] = useState<Theme>("light");
   const [ready, setReady] = useState(false);
   const [showAll, setShowAll] = useState(false);
