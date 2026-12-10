@@ -120,6 +120,11 @@ dışarıdan tetikleniyor:
     öncelikli. Koordinat `collector/data/provinces.json` VE `web/data/provinces.json`'da
     aynı olmalı. Bu 18 ilin Aralık 2026 öncesi ölçümleri farklı yollardan; analizde
     öncesi-sonrası karşılaştırılmamalı.
+    Ters yönü de var: çok yavaş ya da sınıfı düşük yol (serbest akış < 20 km/s veya FRC6/FRC7)
+    ara sokaktır, şehrin trafiğini göstermez. 10 ilde böyleydi (İstanbul Sultanahmet'te
+    16 km/s; Antalya, Balıkesir, Bartın, Bayburt, Karaman, Kastamonu, Kütahya, Osmaniye,
+    Tekirdağ); 11 Aralık 2026'da düzeltildi (İstanbul: Barbaros Bulvarı). Bu illerin o
+    tarihten önceki trafik verisi de sonrasıyla karşılaştırılmamalı.
 
 ## Sıradaki işler
 
