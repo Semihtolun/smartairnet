@@ -39,9 +39,9 @@ export default async function Home() {
           <h1 id="acilis-baslik">Trafik, soluduğumuz havayı ne kadar etkiliyor?</h1>
           <div>
             <p>
-              SmartAirNet, bu sorunun yanıtını arayan bir TÜBİTAK 2209-A öğrenci araştırma projesi.
-              81 il merkezinde trafiği her saat ölçüyor, havayla ilişkisini inceliyor ve sonuçları
-              herkese açık bir haritada gösteriyoruz.
+              SmartAirNet, bu sorunun yanıtını arayan, TÜBİTAK 2209-A destekli bir öğrenci araştırma
+              projesi. 81 il merkezinde trafiği her saat ölçüyor, havayla ilişkisini inceliyor ve
+              sonuçları herkese açık bir haritada gösteriyoruz.
             </p>
             <div className="acilis-dugmeler">
               <Link href="/harita" className="button">Haritayı aç</Link>
@@ -110,8 +110,8 @@ export default async function Home() {
             <h2 id="tubitak-baslik">TÜBİTAK 2209-A projesi</h2>
             <p className="kusak-giris">
               SmartAirNet, TÜBİTAK'ın üniversite öğrencilerinin araştırmalarını destekleyen 2209-A
-              programı kapsamında, Karadeniz Teknik Üniversitesi'nde yürütülüyor. Hedefimiz,
-              bulguları bilimsel bir makaleye dönüştürmek.
+              programı tarafından destekleniyor ve Karadeniz Teknik Üniversitesi'nde yürütülüyor.
+              Hedefimiz, bulguları bilimsel bir makaleye dönüştürmek.
             </p>
           </div>
           <dl className="kunye">
