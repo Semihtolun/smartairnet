@@ -81,8 +81,8 @@ export default function About() {
           analizde kontrol değişkeni olarak kullanılır.
         </p>
         <p>
-          <strong>Sayfa zemini.</strong> Ana sayfanın arkasındaki akış süsleme değildir: 81 il
-          merkezindeki anlık rüzgâr yönü ve hızından çizilir. Resmî ölçümü olan illerde hava
+          <strong>Rüzgâr izleri.</strong> Haritanın arkasında ve tanıtım sayfasında akan çizgiler
+          süsleme değildir: 81 il merkezindeki anlık rüzgâr yönü ve hızından çizilir. Resmî ölçümü olan illerde hava
           kötüleştikçe izler puslu bir tona döner.
         </p>
 

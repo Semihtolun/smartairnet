@@ -5,7 +5,8 @@ import { usePathname } from "next/navigation";
 import { BrandMark } from "@/components/Icons";
 
 const LINKS = [
-  { href: "/", label: "Harita", match: (p: string) => p === "/" },
+  { href: "/", label: "Proje", match: (p: string) => p === "/" },
+  { href: "/harita", label: "Harita", match: (p: string) => p.startsWith("/harita") },
   { href: "/il/61", label: "İl grafikleri", match: (p: string) => p.startsWith("/il/") },
   { href: "/hakkinda", label: "Veri ve yöntem", match: (p: string) => p.startsWith("/hakkinda") },
 ];

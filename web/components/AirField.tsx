@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { LAT0, LAT1, LON0, LON1 } from "@/lib/geo";
 import { currentTheme, type Theme } from "@/lib/palette";
 
 /**
@@ -19,12 +20,6 @@ import { currentTheme, type Theme } from "@/lib/palette";
  */
 
 export type Wind = { lon: number; lat: number; u: number; v: number };
-
-/** Türkiye'nin sınır kutusu (biraz payla). */
-const LON0 = 25.4;
-const LON1 = 45.2;
-const LAT0 = 35.6;
-const LAT1 = 42.4;
 
 const GX = 64;
 const GY = 32;

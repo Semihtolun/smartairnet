@@ -24,6 +24,7 @@ import {
   type Theme,
 } from "@/lib/palette";
 import provinces from "@/data/provinces.json";
+import { locative } from "@/lib/tr";
 import { IconRoad, IconThermo, IconWind, WindArrow } from "@/components/Icons";
 
 type Layer = "air" | "traffic" | "meteo";
@@ -187,16 +188,6 @@ function meteoTooltip(name: string, w: any, plate: number): string {
     <div class="sa-tip-note">Düşük karışım yüksekliğinde kirleticiler yere yakın birikir. Model verisi (Open-Meteo).</div>
     ${historyLink(plate)}
   </div>`;
-}
-
-/** Bulunma eki: "İstanbul'da", "İzmir'de", "Kars'ta", "Muş'ta" (ünlü uyumu + sert ünsüz). */
-export function locative(name: string): string {
-  const lower = name.toLocaleLowerCase("tr");
-  const vowels = [...lower].filter((c) => "aıoueiöü".includes(c));
-  const last = vowels[vowels.length - 1] ?? "a";
-  const v = "aıou".includes(last) ? "a" : "e";
-  const c = "fsthşçkp".includes(lower[lower.length - 1]) ? "t" : "d";
-  return `${name}'${c}${v}`;
 }
 
 // --- Sıralama listesi verisi -------------------------------------------------

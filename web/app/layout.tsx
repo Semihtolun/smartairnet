@@ -10,7 +10,7 @@ const sans = Funnel_Sans({
   subsets: ["latin", "latin-ext"],
   weight: ["400", "500", "600"],
   display: "swap",
-  variable: "--font-sans",
+  variable: "--font-funnel-sans",
   adjustFontFallback: false,
 });
 
@@ -18,7 +18,7 @@ const display = Funnel_Display({
   subsets: ["latin", "latin-ext"],
   weight: ["300", "400", "500"],
   display: "swap",
-  variable: "--font-display",
+  variable: "--font-funnel-display",
   // Next bu yazı tipi için yedek font ölçülerini bilmiyor; uyarı vermesin
   adjustFontFallback: false,
 });
