@@ -103,6 +103,30 @@ def snapshots_to_frame(snapshots: list[dict]) -> pd.DataFrame:
     return df.sort_values(["plate", "ts"]).reset_index(drop=True)
 
 
+def to_hourly(df: pd.DataFrame) -> pd.DataFrame:
+    """Her il için saat başına TEK satır.
+
+    Toplayıcı veri gruplarını her zaman aynı turda yazmaz: trafik ile hava
+    bir kayıtta, meteoroloji birkaç dakika sonraki kayıtta olabilir. Kayıt
+    kayıt bakılırsa hiçbir satırda trafik + kirletici + meteoroloji birlikte
+    bulunmaz ve kısmi korelasyon "0 gözlem" der (Aralık 2026'da böyle oldu).
+    Aynı saatin ölçümleri birleştirilir: sayılar ortalanır, diğerleri ilk
+    dolu değerden alınır. Gecikmeli korelasyon da artık satır değil saat sayar.
+    """
+    if df.empty:
+        return df
+    out = df.copy()
+    out["ts"] = pd.to_datetime(out["ts"], utc=True).dt.floor("h")
+    cols = [c for c in out.columns if c not in ("plate", "ts")]
+    num = [c for c in cols if pd.api.types.is_numeric_dtype(out[c]) and not pd.api.types.is_bool_dtype(out[c])]
+    other = [c for c in cols if c not in num]
+    g = out.groupby(["plate", "ts"], sort=True)
+    hourly = g[num].mean()
+    if other:
+        hourly = hourly.join(g[other].first())
+    return hourly.reset_index()
+
+
 # ---------------------------------------------------------------------------
 # 2. Temizleme (Hedef 2)
 # ---------------------------------------------------------------------------
@@ -218,15 +242,21 @@ def lagged_correlation(df: pd.DataFrame, x: str, y: str, max_lag: int = 6) -> di
     for lag in range(0, max_lag + 1):
         vals = []
         for _, g in df.groupby("plate"):
-            g = g.set_index("ts").sort_index()
             if x not in g or y not in g:
                 continue
+            # Saatlik ızgaraya otur: kayıp saat varsa kaydırma satır değil saat saysın
+            g = g.set_index("ts").sort_index()[[x, y]]
+            g = g[~g.index.duplicated()].asfreq("h")
             shifted = g[x].shift(lag)
             pair = pd.concat([shifted, g[y]], axis=1).dropna()
             if len(pair) >= 20:
-                vals.append(pair.iloc[:, 0].corr(pair.iloc[:, 1]))
+                r = pair.iloc[:, 0].corr(pair.iloc[:, 1])
+                # Trafiği hep 0 olan (gece boş) bir ilde r tanımsızdır; ortalamayı bozmasın
+                if np.isfinite(r):
+                    vals.append(r)
         if vals:
             out[f"lag_{lag}h"] = round(float(np.mean(vals)), 4)
+            out[f"lag_{lag}h_il"] = len(vals)
     return out
 
 
@@ -244,7 +274,7 @@ def main() -> int:
     start = end - timedelta(days=args.days)
 
     if args.csv:
-        df = pd.read_csv(args.csv, parse_dates=["ts"])
+        df = to_hourly(pd.read_csv(args.csv, parse_dates=["ts"]))
     else:
         from firestore_client import read_snapshots, write_daily_stats
 
@@ -252,7 +282,7 @@ def main() -> int:
             start.strftime("%Y-%m-%dT%H:%M:%SZ"), end.strftime("%Y-%m-%dT%H:%M:%SZ")
         )
         log.info("%s snapshot okundu", len(snaps))
-        df = snapshots_to_frame(snaps)
+        df = to_hourly(snapshots_to_frame(snaps))
 
     if df.empty:
         log.warning("Analiz edilecek veri yok.")

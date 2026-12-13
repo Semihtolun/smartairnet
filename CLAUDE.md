@@ -106,6 +106,11 @@ dışarıdan tetikleniyor:
     çalıştırıyordu; GitHub'ın rastgele saatli turlarının hiçbiri denk gelmeyince Firestore
     28 Kasım–4 Aralık arasında hiç güncellenmedi. `should_run` yalnızca son toplama zamanı
     okunamadığında yedektir.
+    Gruplar aynı turda toplanır (`ALIGN_TOLERANCE_MINUTES`): bir grup toplanırken zamanı
+    20 dk içinde gelecek gruplar da katılır. Aksi hâlde gruplar farklı dakikalara kayar ve
+    hiçbir kayıtta trafik + kirletici + meteoroloji birlikte olmaz (Aralık 2026'da gecelik
+    analiz bu yüzden "0 gözlem" verdi). Analiz ayrıca her ili saatlik satırlara birleştirir
+    (`analyze.to_hourly`); bu iki önlemden biri kaldırılırsa analiz yine boş kalır.
 14. **TomTom secret adı:** GitHub'da `NEXT_PUBLIC_TOMTOM_KEY` olarak kayıtlı; `collect.yml`
     `TOMTOM_API_KEY` yoksa onu kullanır. Secret'ı yeniden adlandırmanız gerekmez.
 15. **Harita kutusu `.map-area > .map` seçicisiyle konumlanır.** `maplibre-gl.css`,
