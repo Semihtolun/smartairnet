@@ -65,6 +65,9 @@ export type WeatherRecord = {
   name: string;
   temperature_2m?: number | null;
   wind_speed_10m?: number | null;
+  /** Meteorolojik yön: rüzgârın GELDİĞİ yön, derece. */
+  wind_direction_10m?: number | null;
+  /** Karışım yüksekliği (m): kirleticilerin dikey olarak dağılabildiği tabaka. */
   boundary_layer_height?: number | null;
 };
 
@@ -75,4 +78,6 @@ export type Snapshot = {
   air_model?: AirRecord[];
   air_stations?: Record<string, unknown>[];
   weather?: WeatherRecord[];
+  /** Veri grubu → son toplanma zamanı (collector: merge_latest). */
+  updated?: Record<string, string>;
 };

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import dynamic from "next/dynamic";
 import {
   CartesianGrid,
   Line,
@@ -11,6 +12,12 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
+
+// Harita kütüphanesi yalnızca tarayıcıda çalışır ve büyüktür: sonradan yüklenir
+const YogunHarita = dynamic(() => import("@/components/YogunHarita"), {
+  ssr: false,
+  loading: () => <div className="notice">Harita yükleniyor…</div>,
+});
 
 type Point = {
   ts: string;
@@ -126,6 +133,8 @@ export default function HistoryCharts({
         </div>
       </div>
 
+      <YogunHarita plate={plate} name={name} />
+
       {error && <div className="notice">{error}</div>}
       {!error && data === null && <div className="notice">Yükleniyor…</div>}
 
@@ -133,7 +142,7 @@ export default function HistoryCharts({
         <>
           <section className="chart-card">
             <header>
-              <h2>Trafik tıkanıklığı</h2>
+              <h2>Saat saat trafik tıkanıklığı</h2>
               <p>{name} il merkezi örneklem noktası · TomTom · % (0 = akıcı)</p>
             </header>
             {hasTraffic ? (

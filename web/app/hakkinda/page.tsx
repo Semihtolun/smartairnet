@@ -73,6 +73,23 @@ export default function About() {
           Haritadaki renkli yol çizgileri ise TomTom'un yalnızca gecikme yaşanan yolları gösteren
           katmanıdır.
         </p>
+        <p>
+          <strong>Bir ildeki en yoğun yer.</strong> Seçilen ilin sınırları içindeki ana yolların
+          anlık akışı taranır; boş hâlinden belirgin biçimde yavaşlamış yolların en çok toplandığı
+          yer işaretlenir. Yalnızca haritada yer göstermek içindir; kaydedilmez ve analize girmez.
+        </p>
+        <p>
+          <strong>Meteoroloji.</strong> Her il merkezinde karışım yüksekliği (kirleticilerin dikey
+          olarak dağılabildiği hava katmanı) ve rüzgâr gösterilir. Karışım yüksekliği düşükken
+          kirleticiler yere yakın birikir. Haritada tek renkle gösterilir: nokta ne kadar koyuysa
+          karışım yüksekliği o kadar düşüktür. Bu bir iyi/kötü kademesi değil, model verisidir ve
+          analizde kontrol değişkeni olarak kullanılır.
+        </p>
+        <p>
+          <strong>Rüzgâr izleri.</strong> Haritanın arkasında ve tanıtım sayfasında akan çizgiler
+          süsleme değildir: 81 il merkezindeki anlık rüzgâr yönü ve hızından çizilir. Resmî ölçümü olan illerde hava
+          kötüleştikçe izler puslu bir tona döner.
+        </p>
 
         <h2>Analiz nasıl yapılıyor</h2>
         <p>
@@ -104,7 +121,7 @@ export default function About() {
         <p>
           Hava kalitesi: T.C. Çevre, Şehircilik ve İklim Değişikliği Bakanlığı; European Environment
           Agency. Trafik: TomTom. Meteoroloji: Open-Meteo. Harita: OpenFreeMap, © OpenStreetMap
-          katkıcıları.
+          katkıcıları; ülke ve il sınırları: Natural Earth.
         </p>
       </div>
     </main>

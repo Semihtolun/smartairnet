@@ -50,8 +50,19 @@ export const NO_DATA: Record<Theme, { stroke: string }> = {
 
 /** İşaretçilerin etrafındaki 2px zemin halkası — üst üste binen noktaları ayırır. */
 export const MARKER_RING: Record<Theme, string> = {
-  light: "#ffffff",
-  dark: "#16212b", // arayüzün koyu zemin rengiyle aynı (globals.css --surface)
+  light: "#fffefb",
+  dark: "#0e222e", // arayüzün koyu yüzey rengiyle aynı (globals.css --surface)
+};
+
+/**
+ * Meteoroloji katmanı: tek renk, koyuluk = karışım yüksekliğinin düşüklüğü
+ * (düşük → kirleticiler yere yakın birikir). HKİ ve trafik rampalarıyla
+ * karışmasın diye o rampalarda olmayan su mavisi; bir "iyi/kötü" kademesi
+ * değil, sürekli bir ölçüdür.
+ */
+export const METEO_DOT: Record<Theme, string> = {
+  light: "#24708f",
+  dark: "#7fc6d2",
 };
 
 /** Durum renkleri — yalnızca ikon + etiketle birlikte kullanılır. */
