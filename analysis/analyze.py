@@ -24,8 +24,10 @@ hem ham hem kısmi korelasyonu verin; aradaki fark bulgunuzun kendisidir.
 """
 
 import argparse
+import json
 import logging
 from datetime import datetime, timedelta, timezone
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
@@ -40,6 +42,13 @@ CONTROLS = ["wind_speed_10m", "temperature_2m", "boundary_layer_height"]
 POLLUTANTS = ["pm10", "pm2_5", "nitrogen_dioxide", "sulphur_dioxide", "ozone"]
 
 TRAFFIC_MIN_CONFIDENCE = 0.5
+
+# Trafik ölçüm noktası taşınan iller (CLAUDE.md, karar 16). Öncesi başka bir
+# yoldan ölçüldüğü için bu tarihten önceki trafik analize alınmaz.
+NOKTA_DEGISIMI = {
+    "2026-12-08T15:05Z": [2, 3, 11, 13, 18, 29, 41, 47, 49, 50, 53, 57, 60, 62, 66, 67, 71, 75],
+    "2026-12-10T20:47Z": [7, 10, 34, 37, 43, 59, 69, 70, 74, 80],
+}
 
 
 # ---------------------------------------------------------------------------
@@ -125,6 +134,26 @@ def to_hourly(df: pd.DataFrame) -> pd.DataFrame:
     if other:
         hourly = hourly.join(g[other].first())
     return hourly.reset_index()
+
+
+def drop_old_points(df: pd.DataFrame) -> pd.DataFrame:
+    """Ölçüm noktası taşınmadan önceki trafiği siler (kirletici ve hava kalır)."""
+    out = df.copy()
+    cols = [c for c in ("congestion", "current_speed", "free_flow_speed", "confidence") if c in out.columns]
+    ts = pd.to_datetime(out["ts"], utc=True)
+    for tarih, iller in NOKTA_DEGISIMI.items():
+        out.loc[out["plate"].isin(iller) & (ts < pd.Timestamp(tarih)), cols] = np.nan
+    return out
+
+
+def use_measurements(df: pd.DataFrame, olcum: pd.DataFrame) -> pd.DataFrame:
+    """Model kirleticilerini ATAR, yerine Bakanlık ölçümlerini koyar.
+
+    Ölçümü olmayan il ve saatler düşer: boşluk modelle doldurulmaz (karar 1).
+    """
+    drop = [c for c in df.columns
+            if c in POLLUTANTS + ["carbon_monoxide", "air_source", "station_count"] or c.endswith("_station")]
+    return df.drop(columns=drop).merge(olcum, on=["plate", "ts"], how="inner")
 
 
 # ---------------------------------------------------------------------------
@@ -268,6 +297,9 @@ def main() -> int:
     ap.add_argument("--days", type=int, default=1)
     ap.add_argument("--figures", action="store_true", help="Matplotlib/Seaborn figürlerini üret")
     ap.add_argument("--csv", type=str, help="Firestore yerine yerel CSV'den oku (test için)")
+    ap.add_argument("--olcum", type=str, metavar="KLASÖR",
+                    help="Kirleticiyi modelden değil, Bakanlık Excel'lerinden al (ör. ../data/bakanlik). "
+                         "Sonuç Firestore'a değil analysis/output/olcum_analizi.json'a yazılır.")
     args = ap.parse_args()
 
     end = datetime.now(timezone.utc)
@@ -282,17 +314,28 @@ def main() -> int:
             start.strftime("%Y-%m-%dT%H:%M:%SZ"), end.strftime("%Y-%m-%dT%H:%M:%SZ")
         )
         log.info("%s snapshot okundu", len(snaps))
-        df = to_hourly(snapshots_to_frame(snaps))
+        raw = snapshots_to_frame(snaps)
+        df = to_hourly(drop_old_points(raw) if not raw.empty else raw)
 
     if df.empty:
         log.warning("Analiz edilecek veri yok.")
         return 0
+
+    if args.olcum:
+        from bakanlik import il_saatlik, oku_klasor
+        df = use_measurements(df, il_saatlik(oku_klasor(args.olcum)))
+        log.info("Ölçümle eşleşen: %d il-saat, %d il", len(df), df["plate"].nunique())
+        if df.empty:
+            log.warning("Ölçümlerle trafik aynı saatlere denk gelmiyor; --days değerini artırın.")
+            return 0
 
     df, cleaning_report = clean(df)
 
     stats = {
         "date": end.strftime("%Y-%m-%d"),
         "window_days": args.days,
+        # Kirletici nereden: rapora yalnızca "ölçüm" sonuçları girer (karar 1, 18)
+        "pollutant_source": "olcum_bakanlik" if args.olcum else "model_open_meteo",
         "cleaning": cleaning_report,
         "descriptive": descriptive(df).to_json(),
         "correlations": {},
@@ -315,7 +358,12 @@ def main() -> int:
         from figures import make_all
         make_all(df, stats)
 
-    if not args.csv:
+    if args.olcum:
+        out = Path(__file__).resolve().parent / "output" / "olcum_analizi.json"
+        out.parent.mkdir(exist_ok=True)
+        out.write_text(json.dumps(stats, ensure_ascii=False, indent=2), encoding="utf-8")
+        log.info("Sonuç: %s", out)
+    elif not args.csv:
         write_daily_stats(stats["date"], stats)
 
     return 0
