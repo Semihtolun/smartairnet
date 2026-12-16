@@ -99,7 +99,8 @@ def fig_province_ranking(df: pd.DataFrame, pollutant: str = "pm10", top: int = 2
 
 def fig_lag_curve(stats: dict, pollutant: str = "pm10"):
     """Gecikmeli korelasyon eğrisi — tepe noktası nedensellik argümanıdır."""
-    lagged = (stats.get("lagged") or {}).get(pollutant)
+    # "lag_3h_il" anahtarları korelasyon değil, kaç ilden hesaplandığıdır
+    lagged = {k: v for k, v in ((stats.get("lagged") or {}).get(pollutant) or {}).items() if k.endswith("h")}
     if not lagged:
         return
     lags = [int(k.split("_")[1].rstrip("h")) for k in lagged]

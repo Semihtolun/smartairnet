@@ -16,3 +16,6 @@ analysis/output/
 # EEA ham verisi (büyük; Actions artifact olarak saklanır)
 data/eea/raw/
 data/eea/_metadata_all.tsv
+
+# Bakanlıktan indirilen resmî ölçümler (izinsiz yeniden dağıtılmaz)
+data/bakanlik/

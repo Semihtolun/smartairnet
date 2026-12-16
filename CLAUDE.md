@@ -137,10 +137,22 @@ dışarıdan tetikleniyor:
     değişen bir ölçüm zaman serisi olarak karşılaştırılamaz. Karo kotasından (50.000/gün) düşer,
     toplayıcının 2.500'lük kotasına dokunmaz; il başına 10 dakika önbelleklidir.
 
+18. **Rapora yalnızca gerçek ölçümle yapılan analiz girer.** Gecelik analizin kirleticileri model
+    tahminidir (`pollutant_source: model_open_meteo`); boru hattını sınamak içindir. Ölçümle:
+    Bakanlık sayfasından istasyon istasyon indirilen Excel'ler `data/bakanlik/` klasörüne konur,
+    `cd analysis` → `python analyze.py --days 30 --olcum ../data/bakanlik`
+    (`PYTHONPATH=../collector`). Sonuç `analysis/output/olcum_analizi.json`.
+    - Excel'ler depoya GİRMEZ (`.gitignore`): depo herkese açık, dilekçede ham veriyi
+      dağıtmayacağımızı taahhüt ediyoruz. Ekip dosyaları kendi arasında paylaşır.
+    - Saat damgası saatin SONU sayılır (12:00 = 11:00–12:00 ortalaması). Bu bir varsayımdır;
+      gerekçesi `analysis/bakanlik.py` başında, Bakanlık'tan doğrulanmalı.
+    - Ölçüm noktası taşınmadan önceki trafik analizden çıkarılır (`NOKTA_DEGISIMI`, karar 16).
+
 ## Sıradaki işler
 
-1. Bakanlık indirme sayfasından (sim.csb.gov.tr/STN/STN_Report/StationDataDownloadNew)
-   örnek dosya → içe aktarma betiği yazılacak.
+1. ~~Bakanlık Excel'lerini içe aktarma betiği~~ — `analysis/bakanlik.py` (karar 18). Kalan: birkaç
+   ilin istasyonlarını en az bir aylık dönem için indirmek
+   (sim.csb.gov.tr/STN/STN_Report/StationDataDownloadNew).
 2. Bakanlığa veri erişim dilekçesi (canlı saatlik veri, istasyon listesi, geçmiş veri, sitede
    gösterim izni): taslak hazır; bölüm/iletişim bilgisi ve imzalarla KTÜ üzerinden gönderilecek.
 3. ~~GitHub Actions secrets~~ — tanımlı (`FIREBASE_SERVICE_ACCOUNT`, `NEXT_PUBLIC_TOMTOM_KEY`,
