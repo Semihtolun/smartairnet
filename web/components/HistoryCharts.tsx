@@ -22,13 +22,7 @@ const YogunHarita = dynamic(() => import("@/components/YogunHarita"), {
 type Point = {
   ts: string;
   congestion: number | null;
-  currentSpeed: number | null;
   pm10: number | null;
-  pm25: number | null;
-  no2: number | null;
-  windSpeed: number | null;
-  temperature: number | null;
-  stationCount?: number;
 };
 
 type Province = { plate: number; name: string };
@@ -62,7 +56,7 @@ export default function HistoryCharts({
     let cancelled = false;
     setData(null);
     setError(null);
-    fetch(`/api/history?plate=${plate}&hours=${hours}`)
+    fetch(`/api/history?plate=${plate}`)
       .then((r) => r.json().then((j) => ({ ok: r.ok, j })))
       .then(({ ok, j }) => {
         if (cancelled) return;
@@ -75,21 +69,33 @@ export default function HistoryCharts({
     return () => {
       cancelled = true;
     };
-  }, [plate, hours]);
+  }, [plate]);
 
   const rows = useMemo(
     () =>
-      (data ?? []).map((p) => ({
-        ...p,
-        t: new Date(p.ts).getTime(),
-        congestionPct: p.congestion != null ? Math.round(p.congestion * 100) : null,
-      })),
-    [data]
+      (data ?? [])
+        .map((p) => ({
+          ...p,
+          t: new Date(p.ts).getTime(),
+          congestionPct: p.congestion != null ? Math.round(p.congestion * 100) : null,
+        }))
+        .filter((p) => p.t >= Date.now() - hours * 3600_000),
+    [data, hours]
   );
 
   const hasTraffic = rows.some((r) => r.congestionPct != null);
   const hasAir = rows.some((r) => r.pm10 != null);
   const name = provinces.find((p) => p.plate === plate)?.name ?? "";
+
+  // Günlük görünümlerde her gün eksende bir kez: gece yarısı (İstanbul, UTC+3)
+  const gunler = useMemo(() => {
+    if (hours <= 24 || rows.length === 0) return undefined;
+    const GUN = 24 * 3600_000;
+    const FARK = 3 * 3600_000;
+    const out: number[] = [];
+    for (let t = Math.ceil((rows[0].t + FARK) / GUN) * GUN - FARK; t <= rows[rows.length - 1].t; t += GUN) out.push(t);
+    return out;
+  }, [rows, hours]);
 
   const fmtTick = (t: number) =>
     new Date(t).toLocaleString("tr-TR", {
@@ -118,6 +124,12 @@ export default function HistoryCharts({
             ))}
           </select>
         </label>
+      </div>
+
+      <YogunHarita plate={plate} name={name} />
+
+      <div className="history-range">
+        <h2>Son günlerin grafiği</h2>
         <div className="segmented" role="tablist" aria-label="Zaman aralığı">
           {RANGES.map((r) => (
             <button
@@ -132,8 +144,6 @@ export default function HistoryCharts({
           ))}
         </div>
       </div>
-
-      <YogunHarita plate={plate} name={name} />
 
       {error && <div className="notice">{error}</div>}
       {!error && data === null && <div className="notice">Yükleniyor…</div>}
@@ -155,6 +165,7 @@ export default function HistoryCharts({
                     domain={["dataMin", "dataMax"]}
                     scale="time"
                     tickFormatter={fmtTick}
+                    ticks={gunler}
                     stroke="var(--ink-muted)"
                     fontSize={12}
                     minTickGap={40}
@@ -201,6 +212,7 @@ export default function HistoryCharts({
                     domain={["dataMin", "dataMax"]}
                     scale="time"
                     tickFormatter={fmtTick}
+                    ticks={gunler}
                     stroke="var(--ink-muted)"
                     fontSize={12}
                     minTickGap={40}

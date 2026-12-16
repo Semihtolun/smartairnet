@@ -1,65 +1,23 @@
 import { NextResponse } from "next/server";
-import { db } from "@/lib/firebase";
+import { getGecmis } from "@/lib/gecmis";
 
 /**
- * Tek bir ilin zaman serisi — grafik sayfası için.
+ * Tek bir ilin son 7 günlük zaman serisi: /api/history?plate=61
  *
- * /api/history?plate=61&hours=48
- *
- * Snapshot'lar il bazında değil tur bazında saklandığı için, burada okunan
- * dokümanlardan istenen il filtrelenir. 48 saat = ~192 doküman okuması;
- * ISR cache'i bunu kullanıcı başına değil, saat başına bir kez yapar.
+ * 24 saat / 3 gün / 7 gün seçimi tarayıcıda yapılır; düğmeye basınca yeni
+ * istek gitmez.
  */
-export const revalidate = 600;
-
 export async function GET(request: Request) {
-  const { searchParams } = new URL(request.url);
-  const plate = Number(searchParams.get("plate"));
-  const hours = Math.min(Number(searchParams.get("hours") ?? 48), 168);
-
-  if (!plate || plate < 1 || plate > 81) {
+  const plate = Number(new URL(request.url).searchParams.get("plate"));
+  if (!Number.isInteger(plate) || plate < 1 || plate > 81) {
     return NextResponse.json({ error: "Geçerli bir plaka kodu verin (1–81)." }, { status: 400 });
   }
-
-  const since = new Date(Date.now() - hours * 3600_000).toISOString().replace(/\.\d{3}Z$/, "Z");
-
   try {
-    const query = await db()
-      .collection("snapshots")
-      .where("ts", ">=", since)
-      .orderBy("ts")
-      .get();
-
-    const series = query.docs
-      .filter((d) => d.id !== "latest")
-      .map((d) => {
-        const snap = d.data();
-        const traffic = (snap.traffic ?? []).find((r: any) => r.plate === plate);
-        // Yalnızca ÖLÇÜM verisi (CLAUDE.md, karar 1). Model tahmini (air_model)
-        // grafiğe girmez; il özetinde kaynak "station" değilse hava değeri boş kalır.
-        const prov = (snap.air_province ?? []).find((r: any) => r.plate === plate);
-        const air = prov?.source === "station" ? prov : null;
-        const weather = (snap.weather ?? []).find((r: any) => r.plate === plate);
-
-        if (!traffic && !air) return null;
-
-        return {
-          ts: snap.ts,
-          // Düşük güvenilirlikli trafik ölçümü grafiğe girmez (analizle tutarlı)
-          congestion: traffic && !traffic.low_conf ? traffic.idx ?? null : null,
-          currentSpeed: traffic?.cur ?? null,
-          pm10: air?.pm10 ?? null,
-          pm25: air?.pm2_5 ?? null,
-          no2: air?.nitrogen_dioxide ?? null,
-          stationCount: air?.station_count ?? 0,
-          windSpeed: weather?.wind_speed_10m ?? null,
-          temperature: weather?.temperature_2m ?? null,
-        };
-      })
-      .filter(Boolean);
-
+    const series = (await getGecmis())
+      .map(([ts, iller]) => ({ ts, congestion: iller[plate]?.[0] ?? null, pm10: iller[plate]?.[1] ?? null }))
+      .filter((p) => p.congestion !== null || p.pm10 !== null);
     return NextResponse.json(
-      { plate, hours, count: series.length, series },
+      { plate, series },
       { headers: { "Cache-Control": "public, s-maxage=600, stale-while-revalidate=1200" } }
     );
   } catch (err) {

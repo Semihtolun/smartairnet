@@ -654,6 +654,17 @@ a.button-clear, a.button-clear:hover {
   margin-bottom: 18px;
 }
 
+/* Zaman aralığı yalnızca altındaki grafikleri etkiler; haritanın üstüne koymayın */
+.history-range {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 24px;
+  margin: 40px 0 16px;
+}
+.history-range h2 { margin: 0; font-size: 1.6rem; line-height: 1.1; color: var(--ink); }
+
 .select { display: flex; flex-direction: column; gap: 4px; font-size: 0.8rem; color: var(--ink-muted); font-weight: 500; }
 .select select {
   font: inherit;
