@@ -1,5 +1,5 @@
 import { cert, getApps, initializeApp, type App } from "firebase-admin/app";
-import { getFirestore, type Firestore } from "firebase-admin/firestore";
+import { initializeFirestore, type Firestore } from "firebase-admin/firestore";
 
 /**
  * Firestore'a SUNUCU TARAFINDAN erişilir — istemciden değil.
@@ -33,8 +33,13 @@ function getApp(): App {
   return app;
 }
 
+/**
+ * preferRest: varsayılan gRPC bağlantısı bazı ağlarda çok yavaş. 7 günlük
+ * geçmiş gRPC ile 40 saniyede bile gelmiyordu, REST ile 4 saniyede geliyor
+ * (Aralık 2026). Canlı dinleme (onSnapshot) kullanmadığımız için kayıp yok.
+ */
 export function db(): Firestore {
-  return getFirestore(getApp());
+  return initializeFirestore(getApp(), { preferRest: true });
 }
 
 export type TrafficRecord = {
