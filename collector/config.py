@@ -38,8 +38,14 @@ WEATHER_EVERY_MINUTES = 60  # meteoroloji: saatlik
 # eksik geçmesi yeter (60 dk'lık grup 55. dakikada çalışabilir).
 DUE_TOLERANCE_MINUTES = 5
 
+# Bir grup zaten toplanıyorsa, zamanı bu kadar dakika içinde gelecek gruplar
+# da aynı tura katılır. Böylece trafik, hava ve meteoroloji aynı kayda düşer
+# (analiz için gerekli). Yalnızca o tur başka bir grup için çalışıyorsa
+# geçerlidir; tek başına erken toplama yaptırmaz, kota artmaz.
+ALIGN_TOLERANCE_MINUTES = 20
 
-def is_due(every_minutes: int, now, last_iso: str | None) -> bool:
+
+def is_due(every_minutes: int, now, last_iso: str | None, tolerance: int = DUE_TOLERANCE_MINUTES) -> bool:
     """Grubun son toplanmasından beri periyot doldu mu?
 
     GitHub Actions zamanlanmış işleri */15 yazılsa da düzensiz ve seyrek
@@ -53,7 +59,7 @@ def is_due(every_minutes: int, now, last_iso: str | None) -> bool:
     from datetime import datetime, timedelta
 
     last = datetime.strptime(last_iso, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=now.tzinfo)
-    return now - last >= timedelta(minutes=every_minutes - DUE_TOLERANCE_MINUTES)
+    return now - last >= timedelta(minutes=every_minutes - tolerance)
 
 
 def should_run(every_minutes: int, now) -> bool:

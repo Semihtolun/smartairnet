@@ -39,12 +39,28 @@ def build_snapshot(now: datetime, force: bool = False, last: dict | None = None)
     """
     payload: dict = {"sources": [], "collected": []}
 
+    groups = {
+        "traffic_focus": config.TIER1_EVERY_MINUTES,
+        "traffic_all": config.TIER2_EVERY_MINUTES,
+        "air": config.AIR_EVERY_MINUTES,
+        "weather": config.WEATHER_EVERY_MINUTES,
+    }
+    if force:
+        due_now = set(groups)
+    elif last is not None:
+        due_now = {g for g, every in groups.items() if config.is_due(every, now, last.get(g))}
+        # Bir grup toplanıyorsa, zamanı yaklaşanlar da katılsın: hepsi aynı kayda
+        # düşer ve analiz trafik + kirletici + meteorolojiyi aynı saatte bulur.
+        if due_now:
+            due_now |= {
+                g for g, every in groups.items()
+                if config.is_due(every, now, last.get(g), config.ALIGN_TOLERANCE_MINUTES)
+            }
+    else:
+        due_now = {g for g, every in groups.items() if config.should_run(every, now)}
+
     def due(group: str, every: int) -> bool:
-        if force:
-            return True
-        if last is not None:
-            return config.is_due(every, now, last.get(group))
-        return config.should_run(every, now)
+        return group in due_now
 
     # --- Trafik (TomTom Flow Segment Data) -------------------------------
     traffic: list[dict] = []
