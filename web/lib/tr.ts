@@ -7,3 +7,9 @@ export function locative(name: string): string {
   const c = "fsthşçkp".includes(lower[lower.length - 1]) ? "t" : "d";
   return `${name}'${c}${v}`;
 }
+
+/** "İstanbul'daydı", "İzmir'deydi" */
+export function locativePast(name: string): string {
+  const l = locative(name);
+  return l + (l.endsWith("a") ? "ydı" : "ydi");
+}

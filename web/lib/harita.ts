@@ -5,8 +5,9 @@ import type { Theme } from "@/lib/palette";
 
 export const TOMTOM_KEY = process.env.NEXT_PUBLIC_TOMTOM_KEY ?? "";
 
-// relative-delay: yalnızca gecikmeli yolları çizer (CLAUDE.md, karar 8).
-export const FLOW_TILES = `https://api.tomtom.com/traffic/map/4/tile/flow/relative-delay/{z}/{x}/{y}.png?key=${TOMTOM_KEY}&thickness=12`;
+// relative0: akıcı yollar dahil TÜM yolları serbest akışa göre renklendirir (CLAUDE.md, karar 8).
+// thickness parametresi EKLEMEYİN: relative0 ile TomTom 400 döndürür.
+export const FLOW_TILES = `https://api.tomtom.com/traffic/map/4/tile/flow/relative0/{z}/{x}/{y}.png?key=${TOMTOM_KEY}`;
 
 // Taban harita: OpenFreeMap vektör, anahtarsız (karar 6).
 export const STYLE_URL: Record<Theme, string> = {

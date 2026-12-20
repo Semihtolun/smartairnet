@@ -1,0 +1,667 @@
+/* ==========================================================================
+   Erişilebilirlik: panel (components/Erisilebilirlik.tsx) ve ayarların
+   sayfaya etkisi (<html> üzerindeki a11y-* sınıfları, lib/erisilebilirlik.ts).
+
+   VERİ RENKLERİ DEĞİŞMEZ (CLAUDE.md, karar 7): yüksek kontrast yalnızca
+   arayüz değişkenlerini (--ink, --hairline, --border…) güçlendirir.
+   ========================================================================== */
+
+/* --- Düğme (sağ kenar) ------------------------------------------------------ */
+
+.a11y-dugme {
+  position: fixed;
+  right: 0;
+  top: 50%;
+  z-index: 990;
+  transform: translateY(-50%);
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 58px;
+  padding: 0;
+  border: 0;
+  border-radius: 14px 0 0 14px;
+  background: var(--accent);
+  color: var(--on-accent);
+  box-shadow: var(--shadow-float);
+  cursor: pointer;
+}
+.a11y-dugme:hover { background: var(--accent-hi); }
+.a11y-dugme:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
+/* Açık ayar sayısı: sayfanın neden farklı göründüğü anlaşılsın */
+.a11y-sayac {
+  position: absolute;
+  top: -6px;
+  left: -8px;
+  display: grid;
+  place-items: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--accent);
+  border: 2px solid var(--accent);
+  font-size: 0.75em;
+  font-weight: 700;
+  line-height: 1;
+}
+
+/* --- Panel ------------------------------------------------------------------ */
+
+/* Örtü karartmaz: ayarın etkisi panel açıkken de görülsün. Yalnızca dışarı
+   tıklamayı yakalar (panel kapanır). */
+.a11y-perde {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  background: transparent;
+}
+
+.a11y-panel {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 1001;
+  display: flex;
+  flex-direction: column;
+  width: min(440px, 100vw);
+  background: var(--surface);
+  color: var(--ink);
+  /* Belirgin kenar: krem ya da koyu zeminde de panel sayfadan ayrı görünsün */
+  border-left: 3px solid var(--accent);
+  box-shadow: -24px 0 60px -20px oklch(20% 0.05 230 / 0.45);
+  font-family: var(--font-sans), system-ui, sans-serif;
+  /* Panel ölçüleri em: yazı ayarıyla büyür ama 19 px'te durur. Sayfa %200'e
+     çıksa da panel ekrana sığsın, profiller görünür kalsın. */
+  font-size: clamp(15px, calc(15px * var(--a11y-olcek, 1)), 19px);
+  line-height: 1.45;
+  animation: a11y-gir 0.2s var(--ease-out);
+}
+@keyframes a11y-gir {
+  from { transform: translateX(24px); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}
+
+.a11y-ust {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 18px 20px 14px;
+  border-bottom: 1px solid var(--hairline);
+}
+.a11y-ust h2 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  font-size: 1.3em;
+  font-weight: 500;
+  color: var(--accent);
+}
+.a11y-kapat {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--surface-2);
+  color: var(--ink-2);
+  cursor: pointer;
+}
+.a11y-kapat:hover { background: var(--surface-3); color: var(--ink); }
+
+/* Açık ayarlar özeti */
+.a11y-ozet {
+  flex: none;
+  margin: 12px 20px 0;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--accent-soft);
+}
+.a11y-ozet p { margin: 0; font-size: 0.86em; line-height: 1.45; color: var(--ink-2); }
+.a11y-ozet b { color: var(--ink); }
+/* Etiketler tek satırda kalır, sığmazsa yana kayar: panelin üstü şişmesin */
+.a11y-ozet ul {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 6px;
+  margin: 8px -4px 0;
+  padding: 0 4px 4px;
+  list-style: none;
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+.a11y-ozet li { flex: none; }
+.a11y-cip {
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 8px 5px 11px;
+  border: 1.5px solid var(--accent);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.8em;
+  font-weight: 600;
+  cursor: pointer;
+}
+.a11y-cip svg { color: var(--ink-muted); }
+.a11y-cip:hover { background: var(--surface-2); }
+.a11y-cip:hover svg { color: var(--ink); }
+
+.a11y-sekmeler {
+  display: flex;
+  gap: 4px;
+  margin: 14px 20px 0;
+  padding: 4px;
+  border-radius: 12px;
+  background: var(--surface-2);
+}
+.a11y-sekmeler button {
+  flex: 1;
+  padding: 10px 8px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--ink-muted);
+  font: inherit;
+  font-size: 0.95em;
+  font-weight: 600;
+  cursor: pointer;
+}
+.a11y-sekmeler button.secili {
+  background: var(--surface);
+  color: var(--accent);
+  box-shadow: 0 1px 3px oklch(20% 0.03 240 / 0.12);
+}
+
+.a11y-govde {
+  flex: 1;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 14px 20px 20px;
+}
+
+.a11y-not { margin: 14px 0 0; font-size: 0.8em; color: var(--ink-muted); line-height: 1.45; }
+
+/* Profillerin dayanağı (açılır bölüm) */
+.a11y-dayanak {
+  margin-top: 12px;
+  border: 1.5px solid var(--hairline);
+  border-radius: 12px;
+  background: var(--surface-2);
+}
+.a11y-dayanak summary {
+  padding: 12px 14px;
+  font-size: 0.88em;
+  font-weight: 600;
+  color: var(--accent);
+  cursor: pointer;
+}
+.a11y-dayanak summary:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; border-radius: 10px; }
+.a11y-dayanak dl { margin: 0; padding: 0 14px; }
+.a11y-dayanak dl > div { padding: 10px 0; border-top: 1px solid var(--hairline); }
+.a11y-dayanak dt { font-size: 0.86em; font-weight: 700; }
+.a11y-dayanak dd { margin: 4px 0 0; font-size: 0.8em; line-height: 1.5; color: var(--ink-2); }
+.a11y-kaynak { display: block; margin-top: 4px; font-size: 0.74em; color: var(--ink-muted); }
+.a11y-uyari {
+  margin: 0;
+  padding: 10px 14px 14px;
+  border-top: 1px solid var(--hairline);
+  font-size: 0.76em;
+  line-height: 1.5;
+  color: var(--ink-muted);
+}
+
+/* Profil kartları */
+.a11y-profiller {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.a11y-profil {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 16px 10px 14px;
+  border: 1.5px solid var(--hairline);
+  border-radius: 14px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  text-align: center;
+  cursor: pointer;
+}
+.a11y-profil:hover { border-color: var(--accent); }
+.a11y-profil.acik {
+  border: 2px solid var(--accent);
+  background: var(--accent-soft);
+  padding: 15.5px 9.5px 13.5px;
+}
+.a11y-profil-ikon {
+  display: grid;
+  place-items: center;
+  width: 50px;
+  height: 50px;
+  margin-bottom: 4px;
+  border-radius: 12px;
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.a11y-profil.acik .a11y-profil-ikon { background: var(--accent); color: var(--on-accent); }
+.a11y-profil-ad { font-size: 0.98em; font-weight: 600; }
+.a11y-profil-aciklama { font-size: 0.76em; color: var(--ink-muted); line-height: 1.35; }
+/* Durum yazıyla da belli: "Aç" / "✓ Açık" (renge bağlı kalmaz) */
+.a11y-profil-durum {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 4px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  border: 1.5px solid var(--hairline);
+  font-size: 0.74em;
+  font-weight: 700;
+  color: var(--ink-2);
+}
+.a11y-profil.acik .a11y-profil-durum { border-color: var(--accent); background: var(--accent); color: var(--on-accent); }
+
+/* Özel ayarlar: gruplar */
+.a11y-ozel { display: flex; flex-direction: column; gap: 18px; }
+.a11y-grup { display: flex; flex-direction: column; gap: 8px; }
+.a11y-grup h3 {
+  margin: 0 0 2px;
+  font-family: var(--font-sans), system-ui, sans-serif;
+  font-size: 0.74em;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+}
+.a11y-satir {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  width: 100%;
+  padding: 12px 14px;
+  border: 1.5px solid var(--hairline);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+}
+.a11y-satir-ad { display: block; font-size: 0.95em; font-weight: 600; }
+.a11y-satir-aciklama { display: block; margin-top: 2px; font-size: 0.78em; color: var(--ink-muted); line-height: 1.35; }
+
+.a11y-satir-dikey { flex-direction: column; align-items: stretch; gap: 10px; }
+
+.a11y-anahtar { cursor: pointer; }
+.a11y-anahtar:hover:not(:disabled) { border-color: var(--accent); }
+.a11y-anahtar:disabled { opacity: 0.55; cursor: default; }
+.a11y-anahtar[aria-checked="true"] { border-color: var(--accent); background: var(--accent-soft); }
+
+/* Aç/kapa anahtarı: konumu ve rengi birlikte değişir (renge bağlı kalmaz) */
+.a11y-kaydirac {
+  position: relative;
+  flex: none;
+  width: 46px;
+  height: 26px;
+  border-radius: 999px;
+  background: var(--surface-3);
+  border: 1.5px solid var(--ink-muted);
+}
+.a11y-kaydirac span {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 17px;
+  height: 17px;
+  border-radius: 50%;
+  background: var(--ink-muted);
+  transition: transform 0.15s var(--ease-out);
+}
+.a11y-anahtar[aria-checked="true"] .a11y-kaydirac { background: var(--accent); border-color: var(--accent); }
+.a11y-anahtar[aria-checked="true"] .a11y-kaydirac span { transform: translateX(20px); background: var(--on-accent); }
+
+/* Yazı boyutu: her kademe tek tıkla; "A" harfi kademeyle büyür */
+.a11y-boyutlar { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+.a11y-boyutlar button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 2px;
+  min-height: 62px;
+  padding: 6px 4px;
+  border: 1.5px solid var(--hairline);
+  border-radius: 10px;
+  background: var(--surface-2);
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+}
+.a11y-boyutlar button span { font-weight: 700; line-height: 1; }
+.a11y-boyutlar button small { font-size: 0.72em; color: var(--ink-muted); font-variant-numeric: tabular-nums; }
+.a11y-boyutlar button:hover { border-color: var(--accent); }
+.a11y-boyutlar button.secili { border: 2px solid var(--accent); background: var(--accent-soft); }
+.a11y-boyutlar button.secili small { color: var(--ink); font-weight: 700; }
+
+.a11y-secim { display: flex; padding: 3px; gap: 2px; border-radius: 10px; background: var(--surface-2); }
+.a11y-secim button {
+  flex: 1;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ink-muted);
+  font: inherit;
+  font-size: 0.84em;
+  font-weight: 600;
+  cursor: pointer;
+}
+.a11y-secim button.secili { background: var(--surface); color: var(--accent); box-shadow: 0 1px 3px oklch(20% 0.03 240 / 0.12); }
+
+/* Alt düğmeler */
+.a11y-alt {
+  padding: 14px 20px 16px;
+  border-top: 1px solid var(--hairline);
+}
+.a11y-alt-dugmeler { display: flex; gap: 10px; }
+.a11y-alt p { margin: 10px 0 0; text-align: center; font-size: 0.76em; color: var(--ink-muted); }
+.a11y-alt kbd {
+  padding: 1px 6px;
+  border: 1px solid var(--hairline);
+  border-bottom-width: 2px;
+  border-radius: 5px;
+  background: var(--surface-2);
+  font: inherit;
+  font-weight: 600;
+  color: var(--ink-2);
+}
+.a11y-sifirla, .a11y-tamam {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 48px;
+  border-radius: 12px;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.a11y-sifirla {
+  flex: 1;
+  border: 1.5px solid var(--hairline);
+  background: var(--surface-2);
+  color: var(--ink);
+}
+.a11y-sifirla:disabled { opacity: 0.5; cursor: default; }
+.a11y-tamam {
+  flex: 1.6;
+  border: 0;
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.a11y-tamam:hover { background: var(--accent-hi); }
+
+.a11y-panel button:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+
+/* Okuma şeridi: fareyi izleyen açık bant, gerisi kararır */
+.a11y-serit {
+  position: fixed;
+  left: 0;
+  right: 0;
+  top: 0;
+  /* Erişilebilirlik düğmesinin (990) altında: karartma düğmeyi örtmesin */
+  z-index: 980;
+  height: calc(64px * var(--a11y-olcek, 1));
+  margin-top: calc(-32px * var(--a11y-olcek, 1));
+  border-top: 2px solid var(--accent);
+  border-bottom: 2px solid var(--accent);
+  box-shadow: 0 0 0 200vmax oklch(15% 0.02 240 / 0.5);
+  pointer-events: none;
+}
+
+/* Sesli okuma: okunabilir öğe üzerine gelince belli olsun, okunan vurgulansın */
+html.a11y-ses :is(p, h1, h2, h3, h4, li, td, th, dt, dd, figcaption, blockquote):hover {
+  outline: 2px dashed var(--accent);
+  outline-offset: 3px;
+  border-radius: 3px;
+  cursor: pointer;
+}
+.a11y-okunuyor {
+  outline: 3px solid var(--focus) !important;
+  outline-offset: 3px;
+  border-radius: 3px;
+  background: var(--accent-soft);
+}
+.a11y-durdur {
+  position: fixed;
+  left: 50%;
+  bottom: 24px;
+  z-index: 996;
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--on-accent);
+  box-shadow: var(--shadow-float);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.a11y-durdur:hover { background: var(--accent-hi); }
+.a11y-durdur:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
+
+/* Üst ve alt şeritler küçülmez; yalnızca orta bölüm kayar */
+.a11y-ust, .a11y-sekmeler, .a11y-alt { flex: none; }
+.a11y-govde { min-height: 0; }
+
+@media (max-width: 860px) {
+  /* Telefonda üst menünün sağında: menü sabit durduğu için düğme hiçbir metnin
+     ya da değerin üstüne gelmez (.topbar sağda yer bırakır, globals.css) */
+  .a11y-dugme {
+    top: calc((var(--topbar-h) - 44px) / 2);
+    right: 8px;
+    transform: none;
+    width: 44px;
+    height: 44px;
+    border-radius: 14px;
+    box-shadow: none;
+  }
+  .a11y-sayac { top: -5px; left: -7px; }
+  .a11y-panel { width: 100vw; border-left: 0; }
+}
+
+/* Alçak ekranda kısayol notu gizlenir, profillere yer kalsın */
+@media (max-height: 720px) {
+  .a11y-alt p { display: none; }
+  .a11y-ust { padding-top: 12px; padding-bottom: 10px; }
+}
+
+@media print {
+  .a11y-dugme, .a11y-panel, .a11y-perde, .a11y-serit, .a11y-durdur { display: none !important; }
+}
+
+/* ==========================================================================
+   Ayarların sayfaya etkisi
+   ========================================================================== */
+
+/* Yazı boyutu: rem kullanan her şey ve gövde metni büyür */
+html.a11y-yazi { font-size: calc(100% * var(--a11y-olcek, 1)); }
+html.a11y-yazi body { font-size: calc(15px * var(--a11y-olcek, 1)); overflow-wrap: break-word; }
+/* Büyük yazıda üç sütunlu tablo telefona sığsın */
+html.a11y-yazi .source-table :is(th, td) { overflow-wrap: anywhere; }
+html.a11y-yazi .segmented button { min-width: 0; overflow-wrap: anywhere; }
+
+/* Grafik ve harita yazıları piksel olarak sabit; onlar da büyür. Grafiğin
+   alanı sabit olduğundan büyüme 1,4 katla sınırlı: daha fazlası eksen
+   etiketlerini üst üste bindirir. */
+html.a11y-yazi :is(.recharts-text, .recharts-cartesian-axis-tick-value, .recharts-legend-item-text) {
+  font-size: calc(12px * min(var(--a11y-olcek, 1), 1.4));
+}
+html.a11y-yazi .recharts-tooltip-wrapper { font-size: calc(13px * min(var(--a11y-olcek, 1), 1.4)); }
+html.a11y-yazi .hg-eksen { font-size: calc(12px * min(var(--a11y-olcek, 1), 1.4)); }
+html.a11y-yazi .hg-etiket { font-size: calc(14px * min(var(--a11y-olcek, 1), 1.4)); }
+html.a11y-yazi .maplibregl-ctrl-attrib { font-size: calc(10px * min(var(--a11y-olcek, 1), 1.4)); }
+
+/* Okunaklı yazı tipi (BDA Dyslexia Style Guide): tırnaksız, sistemde hazır,
+   harfleri ayırt etmesi kolay (I/l/1, b/d). BDA italiği ve iki yana
+   yaslamayı önermez: italik kalın yapılır, metin sola yaslanır. */
+html.a11y-okunakli {
+  --font-sans: Verdana, Tahoma, Arial, sans-serif;
+  --font-display: Verdana, Tahoma, Arial, sans-serif;
+  --tracking-display: 0;
+}
+html.a11y-okunakli :is(em, i, cite, var, dfn) { font-style: normal !important; font-weight: 600; }
+html.a11y-okunakli :is(p, li, dd, td, blockquote) { text-align: left !important; hyphens: none !important; }
+
+/* Geniş aralık: WCAG 1.4.12 alt sınırları (satır ≥1,5; paragraf sonrası ≥2×
+   yazı boyu; harf ≥0,12 em; sözcük ≥0,16 em). BDA satır uzunluğunu 60–70
+   karakterle sınırlar. */
+/* Erişilebilirlik paneli bu ayardan muaftır: aralıklar paneli şişirip profilleri
+   ekrandan taşırıyordu (panel kendi sade düzenini korur). */
+html.a11y-aralik body :where(p, li, dd, dt, td, th, label, span, a, button, h1, h2, h3, h4, div):not(.a11y-panel, .a11y-panel *) {
+  line-height: 1.8 !important;
+  letter-spacing: 0.12em !important;
+  word-spacing: 0.16em !important;
+}
+html.a11y-aralik body p:not(.a11y-panel *) { margin-bottom: 2em; max-width: 70ch; }
+
+/* Bağlantıları vurgula: renge bağlı kalmadan seçilsin */
+html.a11y-baglanti a:not(.brand) {
+  text-decoration: underline !important;
+  text-decoration-thickness: 2px !important;
+  text-underline-offset: 0.2em !important;
+}
+html.a11y-baglanti a:not(.brand):hover,
+html.a11y-baglanti a:not(.brand):focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+  border-radius: 3px;
+}
+
+/* Büyük imleç (48 px ok; tıklanabilir öğelerde mavi) */
+html.a11y-imlec,
+html.a11y-imlec * {
+  cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48' viewBox='0 0 32 32'%3E%3Cpath d='M5 3v22l6-5.5 4 8.5 4-1.7-4-8.3h8z' fill='%23111' stroke='%23fff' stroke-width='2' stroke-linejoin='round'/%3E%3C/svg%3E") 7 4, auto !important;
+}
+html.a11y-imlec :is(a, button, select, label, summary, [role="button"], [role="tab"], [role="switch"]),
+html.a11y-imlec :is(a, button, select, label, summary, [role="button"], [role="tab"], [role="switch"]) * {
+  cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48' viewBox='0 0 32 32'%3E%3Cpath d='M5 3v22l6-5.5 4 8.5 4-1.7-4-8.3h8z' fill='%231d4ed8' stroke='%23fff' stroke-width='2' stroke-linejoin='round'/%3E%3C/svg%3E") 7 4, pointer !important;
+}
+
+/* Animasyonları durdur (harita uçuşları ve rüzgâr zemini JS'te durur: hareketAzalt) */
+html.a11y-hareket *,
+html.a11y-hareket *::before,
+html.a11y-hareket *::after {
+  animation: none !important;
+  transition: none !important;
+  scroll-behavior: auto !important;
+}
+
+/* Kolay tıklama: en az 44 × 44 px hedef (WCAG 2.5.5), kalın odak çerçevesi */
+html.a11y-tiklama :is(button, select, [role="tab"], [role="switch"], .topbar nav a, .button, .link-button) {
+  min-height: 44px;
+  min-width: 44px;
+}
+html.a11y-tiklama .maplibregl-ctrl-group button { width: 44px !important; height: 44px !important; }
+html.a11y-tiklama .sa-popup .maplibregl-popup-close-button {
+  width: 44px;
+  height: 44px;
+  font-size: 24px;
+  padding: 0;
+}
+html.a11y-tiklama .yogun-isaret { width: 44px; height: 44px; }
+html.a11y-tiklama .yogun-isaret.secili { width: 48px; height: 48px; }
+html.a11y-tiklama :is(a, button, select, input, textarea, [tabindex]):focus-visible {
+  outline: 3px solid var(--focus) !important;
+  outline-offset: 3px !important;
+  box-shadow: 0 0 0 7px color-mix(in oklab, var(--focus) 30%, transparent) !important;
+}
+
+/* Panel, işletim sistemindeki "hareketi azalt" ayarına da uyar */
+@media (prefers-reduced-motion: reduce) {
+  .a11y-panel { animation: none; }
+  .a11y-kaydirac span { transition: none; }
+}
+
+/* --- Yüksek kontrast: yalnızca arayüz değişkenleri --------------------------- */
+/* Değerler en az 7:1 (WCAG 1.4.6, AAA) verecek şekilde seçildi; kenarlıklar
+   en az 3:1 (1.4.11). Değiştirirseniz kontrastı yeniden ölçün. */
+
+:root.a11y-kontrast {
+  --ink: oklch(14% 0.03 245);
+  --ink-2: oklch(20% 0.03 245);
+  --ink-muted: oklch(32% 0.03 245);
+  --hairline: oklch(55% 0.02 240);
+  --border: oklch(20% 0.03 245 / 0.6);
+  --accent: oklch(40% 0.15 240);
+  --accent-hi: oklch(33% 0.15 240);
+  --focus: oklch(42% 0.2 260);
+  --surface: oklch(100% 0 0);
+  --surface-2: oklch(96% 0.004 240);
+}
+
+:root.a11y-kontrast[data-theme="dark"] {
+  --ink: oklch(100% 0 0);
+  --ink-2: oklch(96% 0.01 220);
+  --ink-muted: oklch(88% 0.02 225);
+  --hairline: oklch(65% 0.03 235);
+  --border: oklch(96% 0.01 220 / 0.55);
+  --accent: oklch(84% 0.13 215);
+  --accent-hi: oklch(90% 0.11 215);
+  --focus: oklch(88% 0.16 200);
+  --page: oklch(12% 0.025 240);
+  --surface: oklch(16% 0.03 238);
+  --surface-2: oklch(20% 0.03 240);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root.a11y-kontrast:not([data-theme="light"]) {
+    --ink: oklch(100% 0 0);
+    --ink-2: oklch(96% 0.01 220);
+    --ink-muted: oklch(88% 0.02 225);
+    --hairline: oklch(65% 0.03 235);
+    --border: oklch(96% 0.01 220 / 0.55);
+    --accent: oklch(84% 0.13 215);
+    --accent-hi: oklch(90% 0.11 215);
+    --focus: oklch(88% 0.16 200);
+    --page: oklch(12% 0.025 240);
+    --surface: oklch(16% 0.03 238);
+    --surface-2: oklch(20% 0.03 240);
+  }
+}
+
+/* --- Krem zemin (BDA Dyslexia Style Guide): yalnızca açık temada ---------- */
+/* Saf beyaz zeminin parlaklığı yerine krem; yazı rengi saf siyah değil.
+   Koyu temada uygulanmaz (koyu zemin zaten parlamaz). */
+:root.a11y-krem[data-theme="light"] {
+  --page: oklch(96.5% 0.03 88);
+  --surface: oklch(98% 0.028 90);
+  --surface-2: oklch(94.5% 0.034 88);
+  --surface-3: oklch(92% 0.036 86);
+}
+@media (prefers-color-scheme: light) {
+  :root.a11y-krem:not([data-theme="dark"]) {
+    --page: oklch(96.5% 0.03 88);
+    --surface: oklch(98% 0.028 90);
+    --surface-2: oklch(94.5% 0.034 88);
+    --surface-3: oklch(92% 0.036 86);
+  }
+}

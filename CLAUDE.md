@@ -89,7 +89,10 @@ dışarıdan tetikleniyor:
    dış font sunucusu "Unimplemented type: 4" hatasıyla haritayı bozdu.
 7. **Renk paleti** `web/lib/palette.ts`: yeşil→sarı→turuncu→kırmızı→mor, renk körlüğüne
    göre ayarlı ("İyi" yeşili maviye kaydırıldı). Doğrulanmış; elle "güzelleştirmeyin".
-8. **TomTom tile stili** `relative-delay`, `thickness=12`. `thickness`, `relative0` ile kullanılırsa 400 döner.
+8. **TomTom tile stili** `relative0` (Aralık 2026'dan beri, `web/lib/harita.ts`): akıcı yollar
+   dahil tüm yollar renklenir (yeşil → kırmızı); kullanıcı her şehirde yolların durumunu görmek
+   istedi. Önceki `relative-delay` + `thickness=12` yalnızca gecikmeli yolları çiziyordu.
+   `thickness` EKLEMEYİN: `relative0` ile kullanılırsa TomTom 400 döner.
 9. **Google Maps kullanılmıyor:** kredi kartı ister, Google verisi Google dışı haritada gösterilemez.
 10. **Google Air Quality analizde kullanılamaz:** modelinin içinde trafik verisi var;
     trafik–kirlilik korelasyonunu baştan veriye gömer.
@@ -148,6 +151,85 @@ dışarıdan tetikleniyor:
       gerekçesi `analysis/bakanlik.py` başında, Bakanlık'tan doğrulanmalı.
     - Ölçüm noktası taşınmadan önceki trafik analizden çıkarılır (`NOKTA_DEGISIMI`, karar 16).
 
+19. **Erişilebilirlik paneli** (`web/components/Erisilebilirlik.tsx`, `web/lib/erisilebilirlik.ts`,
+    `web/app/erisilebilirlik.css`; kısayol Alt+A). Ayarlar `<html>` üzerinde `a11y-*` sınıfları ve
+    `data-theme` olarak uygulanır, tarayıcıda (`localStorage`) saklanır; `<head>`'deki küçük betik
+    (`ON_YUKLEME`) sayfa çizilmeden uygular. Profiller (Az Gören, Disleksi, DEHB, Epilepsi…) WCAG 2.2,
+    BDA, RNIB, W3C COGA kaynaklıdır; gerekçeleri panelde yazar.
+    - Profiller açık profil listesi + elle yapılan değişiklik olarak tutulur, ayar değerinden
+      çıkarılmaz: aksi hâlde aynı ayarı paylaşan profiller birbirini açıp kapatıyordu (DEHB ↔ Epilepsi).
+    - Gri tonlama / doygunluk filtresi EKLEMEYİN: veri renklerini (karar 7) bozar.
+    - Tema değişimi `sa-tema` olayıyla duyurulur (`onThemeChange`); hareketli bileşenler
+      (rüzgâr zemini, harita uçuşları) `hareketAzalt()`'a bakar.
+20. **Harita bileşenlerinde "hazır" bilgisi harita nesnesidir, boolean değil.** Tema değişince
+    (koyu tema, Katarakt profili) harita baştan kurulur; aynı turda çalışan efektler eski `ready=true`
+    değerini görüp yüklenmemiş haritaya katman ekliyor, MapLibre "Style is not done loading" ile
+    sayfayı çökertiyordu (Aralık 2026). `MapView` ve `YogunHarita` efektleri `hazir === map.current`
+    koşuluyla çalışır.
+21. **Harita sayfasında il tıklanınca il kartı açılır** (`web/components/IlKarti.tsx`): trafik, hava
+    (yalnızca resmî ölçüm, karar 1) ve meteoroloji bir arada; MapLibre açılır kutusu yerine haritanın
+    sol üstünde sabit kart, telefonda alttan açılan panel. Açılır kutu ekrandan taşıyordu.
+22. **Harita adresi (`/harita?il=34&katman=trafik`) yalnızca tarayıcıda okunur** (`web/lib/haritaAdresi.ts`,
+    `MapView` içinde `useEffect`). `app/harita/page.tsx`'te `searchParams` ya da `useSearchParams` KULLANMAYIN:
+    sayfa dinamikleşir, 5 dakikalık önbellek (`revalidate = 300`) bozulur ve her ziyaret Firestore'u okur.
+    Bu yüzden paylaşım kartı (Open Graph) ilin adını değil sitenin genel başlığını gösterir; ilin adı
+    `/il/[plate]` sayfasının `generateMetadata`'sında var.
+23. **İl alanları verinin rengiyle boyanır** (`MapView`, `il-boya` katmanı; sınırlar `web/lib/sinirlar.ts` ile
+    sonradan yüklenir). Renk noktalarla aynı yerden gelir (`ilRenkleri`); verisi olmayan il boyanmaz.
+    - Boya zoom 7–9 arasında kaybolur: sınırlar sadeleştirilmiş, yakından gerçek sınırdan sapar.
+    - Değer ilin tamamını değil tek bir yeri gösterir; lejanttaki "Renk, il merkezindeki değeri gösterir"
+      notunu kaldırmayın.
+    - Fare ve tıklama tek sorgudan geçer (istasyon → il noktası → il alanı). Katman başına ayrı dinleyici
+      eklemeyin: istasyona tıklayınca altındaki ilin kartı da açılır.
+
+24. **İl adları yazı katmanı değil, görseldir** (`web/lib/ilAdlari.ts`, `il-adlari` katmanı). Karar 6 yüzünden
+    `text-field` kullanılmaz: her ad sitenin kendi yazı tipiyle tarayıcıda çizilir, simge olarak eklenir.
+    - Adın noktanın hangi yanına yazılacağı hesaplanır (üst üste binen adı MapLibre gizler). `icon-size` ya da
+      yakınlığa bağlı yeni bir boyut eklemeyin: MapLibre bunu çakışma hesabına katmaz, adlar kaybolur.
+    - Telefonda Türkiye'nin tamamına bakarken 81 ad sığmaz; kalanlar yakınlaştırınca görünür.
+    - Taban haritadaki aynı adlar süzülür ("Istanbul" / "İstanbul" iki kez yazılmasın).
+25. **Telefon düzeni (≤ 860 px)** `globals.css` "Mobil" bölümünde ve `web/lib/altPanel.ts`'te; masaüstü bundan etkilenmez.
+    - Sıra: katman düğmeleri → harita → başlık ve liste; hepsi ilk ekrana sığsın diye harita alçaktır (`--harita-h`).
+      Katman düğmeleri DOM'da iki kez var (`KatmanSecici`), CSS birini gizler.
+    - Lejant kapalı gelir, açılınca haritanın üstüne binmez, altına eklenir.
+    - İl kartı `bottom` ile kayar, `transform` KULLANMAYIN: içindeki "?" kutuları `position: fixed`, yerleri bozulur.
+      Özette kartın her yerinden, tam açıkken yalnızca tutamak ve başlıktan sürüklenir; içerik kaydırması karışmaz.
+    - Erişilebilirlik düğmesi üst menünün sağındadır (bütün sayfalarda); sayfanın üstünde yüzerse değerleri örtüyor.
+26. **"Son 24 saat" çubuğu** (`web/lib/son24.ts`, `web/components/ZamanCubugu.tsx`, `/api/son24`) ek Firestore
+    sorgusu açmaz: `web/lib/gecmis.ts`'teki 7 günlük tek okumayı il grafikleriyle paylaşır. Kaydın biçimi değişirse
+    `unstable_cache` anahtarını da değiştirin.
+    - 18.00 saati 18.00–18.59 arasındaki turdur. Kaydı olmayan il boş kalır; komşu saatten değer taşınmaz.
+    - Geçmiş saatte TomTom yolları gizlenir (yalnızca şu ana aittir); liste ve başlık o saate aittir, il kartı canlı kalır
+      ve bunu söyler.
+    - Meteoroloji ölçeği SABİTTİR (`karisimKoyulugu`: 10–2.000 m, logaritmik). O anki en düşük/en yüksek değere
+      göre kaydırmayın: aynı renk her saatte başka yüksekliği gösterir.
+    - Hava katmanında çubuk ancak en az 10 ilde güncel resmî ölçüm varsa görünür ve yalnızca PM10'u gösterir.
+27. **İl sayfası** (`/il/[plate]`): özet sunucuda (`IlOzeti`, `IlCizimi`), il seçici ve grafikler `app/il/layout.tsx`'te.
+    İl değişimi `router.push` ile gerçek geçiştir; `history.replaceState`'e dönmeyin: geri düğmesi önceki ile dönmez,
+    sekme başlığı ve özet değişmez.
+    - `dynamic = "force-static"` satırını kaldırmayın: Next 15.0 sayfayı dinamik sayar, 5 dakikalık önbellek çalışmaz ve
+      her ziyaret Firestore'u okur.
+    - Özet cümlesi yalnızca verideki değerleri söyler; sağlık tavsiyesi ve yorum eklemeyin.
+    - `il-sinirlari.json` bu sayfada yalnızca sunucuda okunur (`server-only`).
+    - Sunucu ve il kartı aynı yazımı kullansın diye `fmt`, `windFrom`, `ruzgarAdi` `web/lib/bicim.ts`'tedir.
+28. **Tek tema ayarı, iki düğme.** Üst menüdeki açık/koyu düğmesi (`TemaDugmesi`) erişilebilirlik panelindeki "Tema"
+    ayarını değiştirir (`temaSec`). İkisi de durumu `erisilebilirlik.ts`'teki `guncelDurum` / `durumDinle`'den okur;
+    ayrı kayıt ya da ayrı tema değişkeni eklemeyin.
+    - Düğmedeki simgeyi CSS seçer (sunucu temayı bilmez); React'la seçerseniz açılışta bir an yanlış simge görünür.
+    - İstenen tema cihazın temasıysa ayar "Otomatik"e döner.
+    - `MapView` temayı tarayıcıdan okumadan harita kurmaz (`temaOkundu`); yoksa koyu temada önce açık harita görünür.
+29. **Ortak alt bilgi** (`AltBilgi`, `layout.tsx`) harita dışındaki bütün sayfalardadır. "Resmî görüş değildir" notu yalnızca
+    oradadır, sayfalara yeniden yazmayın. Kurum logosu kullanılmaz. Üst menü ve alt bilgi sayfa listesini
+    `web/lib/sayfalar.ts`'ten alır.
+30. **Paylaşım görseli** (`web/lib/ilGorseli.tsx`, `/api/il-gorseli/[plate]/dikey|yatay`, düğme `GorselPaylas.tsx`): 1080×1350
+    il kartından paylaşılır, 1200×630 `/il/[plate]` sayfasının Open Graph görselidir.
+    - Resmî hava ölçümü yoksa hava satırı hiç çizilmez; "ölçüm yok" yazısı da, tahmin de eklemeyin (karar 1).
+    - Yazı tipi `web/assets/fonts` içindeki Funnel ttf'leridir (woff2 çalışmaz). İçinde `µ ₂ ₃ ● ▲ ■` yoktur: birim
+      "mikrogram" yazılır, şekiller çizilir. Yeni bir karakter eklerken önce yazı tipinde olduğuna bakın.
+      `next.config.mjs`'teki `outputFileTracingIncludes` bu dosyaları Vercel paketine koyar; kaldırmayın.
+    - 10 dakikalık önbellek bellektedir, ISR değildir: ISR süresi dolan görseli bir kez daha verir, eski veri paylaşılırdı.
+    - Zemindeki çizgiler ilin rüzgâr yönü ve hızıdır. Kısa ve düz çizmeyin, yağmura benziyor.
+    - Next 15.0.x'in `next/og` paketi Windows'ta "Invalid URL" ile çöker; dosyanın başındaki düzeltme yalnızca Windows'ta çalışır.
 ## Sıradaki işler
 
 1. ~~Bakanlık Excel'lerini içe aktarma betiği~~ — `analysis/bakanlik.py` (karar 18). Kalan: birkaç
@@ -157,7 +239,7 @@ dışarıdan tetikleniyor:
    gösterim izni): taslak hazır; bölüm/iletişim bilgisi ve imzalarla KTÜ üzerinden gönderilecek.
 3. ~~GitHub Actions secrets~~ — tanımlı (`FIREBASE_SERVICE_ACCOUNT`, `NEXT_PUBLIC_TOMTOM_KEY`,
    `OPENAQ_API_KEY`); Aralık 2026'dan beri tetikleme 15 dakikada bir, toplama saatte bir.
-4. Vercel'e yayın (Root Directory: `web`). Yerel `npm run build` Aralık 2026'da `tasarim/refract` dalında başarıyla geçti (tip kontrolü dahil); `main` üzerinde ayrıca denenmedi.
+4. Vercel'e yayın (Root Directory: `web`). Yerel `npm run build` 18 Aralık 2026'da `main` + erişilebilirlik ve il kartı değişiklikleriyle başarıyla geçti (tip kontrolü dahil).
 5. ~~`web/lib/aqi.ts` eşik değerleri~~ — ulusal tabloyla doğrulandı (Kasım 2026); PM2.5 indekse katılmaz, CO eklendi.
 6. ~~İl zaman serisi sayfası~~ — `/il/[plate]` yapıldı (yalnızca ölçüm; trafik ve PM10 ayrı grafiklerde, çift eksen yok).
 7. Tahmin modeli, kullanılabilirlik testi (SUS) — form takvimine göre.

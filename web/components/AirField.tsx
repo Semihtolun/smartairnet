@@ -2,7 +2,8 @@
 
 import { useEffect, useRef } from "react";
 import { LAT0, LAT1, LON0, LON1 } from "@/lib/geo";
-import { currentTheme, type Theme } from "@/lib/palette";
+import { currentTheme, onThemeChange, type Theme } from "@/lib/palette";
+import { AYAR_OLAYI, hareketAzalt } from "@/lib/erisilebilirlik";
 
 /**
  * Sayfanın zemini: Türkiye üzerindeki anlık rüzgâr.
@@ -101,7 +102,6 @@ export default function AirField({ winds, haze = 0.3 }: { winds: Wind[]; haze?: 
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
 
-    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const grid = buildGrid(winds.length ? winds : fallbackWinds());
     const h = Math.max(0, Math.min(1, haze));
     let theme = currentTheme();
@@ -189,7 +189,7 @@ export default function AirField({ winds, haze = 0.3 }: { winds: Wind[]; haze?: 
     }
 
     function start() {
-      if (running || reduced || !visible || document.hidden) return;
+      if (running || hareketAzalt() || !visible || document.hidden) return;
       running = true;
       raf = requestAnimationFrame(loop);
     }
@@ -218,19 +218,22 @@ export default function AirField({ winds, haze = 0.3 }: { winds: Wind[]; haze?: 
     });
     ro.observe(canvas);
 
-    const mq = window.matchMedia("(prefers-color-scheme: dark)");
-    const onTheme = () => {
+    const offTheme = onThemeChange(() => {
       theme = currentTheme();
       still();
-    };
-    mq.addEventListener("change", onTheme);
+    });
+
+    // Erişilebilirlik panelinde "Animasyonları durdur" değişince
+    const onAyar = () => (hareketAzalt() ? stop() : start());
+    window.addEventListener(AYAR_OLAYI, onAyar);
 
     return () => {
       stop();
       io.disconnect();
       ro.disconnect();
       document.removeEventListener("visibilitychange", onVisibility);
-      mq.removeEventListener("change", onTheme);
+      offTheme();
+      window.removeEventListener(AYAR_OLAYI, onAyar);
     };
   }, [winds, haze]);
 
