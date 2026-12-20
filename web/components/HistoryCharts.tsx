@@ -13,6 +13,8 @@ import {
   YAxis,
 } from "recharts";
 
+import { sonIlKaydet } from "@/lib/ilim";
+
 // Harita kütüphanesi yalnızca tarayıcıda çalışır ve büyüktür: sonradan yüklenir
 const YogunHarita = dynamic(() => import("@/components/YogunHarita"), {
   ssr: false,
@@ -24,8 +26,6 @@ type Point = {
   congestion: number | null;
   pm10: number | null;
 };
-
-type Province = { plate: number; name: string };
 
 const RANGES = [
   { hours: 24, label: "24 saat" },
@@ -39,15 +39,11 @@ const RANGES = [
  * okuyucuyu yanıltır: eksen ölçekleri değiştirilerek iki eğri istenildiği
  * kadar "örtüşüyor" gösterilebilir. Alt alta düzen, tepe saatlerin
  * karşılaştırılmasını yanıltmadan sağlar.
+ *
+ * İl adresten gelir (components/IlSayfasi.tsx); il değişince bileşen yerinde
+ * kalır, seçili zaman aralığı ve harita korunur.
  */
-export default function HistoryCharts({
-  provinces,
-  initialPlate,
-}: {
-  provinces: Province[];
-  initialPlate: number;
-}) {
-  const [plate, setPlate] = useState(initialPlate);
+export default function HistoryCharts({ plate, name }: { plate: number; name: string }) {
   const [hours, setHours] = useState(72);
   const [data, setData] = useState<Point[] | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -64,8 +60,8 @@ export default function HistoryCharts({
         else setData(j.series ?? []);
       })
       .catch(() => !cancelled && setError("Veri kaynağına ulaşılamadı."));
-    // Adres çubuğunu güncelle ki sayfa paylaşılabilsin
-    window.history.replaceState(null, "", `/il/${plate}`);
+    // Son bakılan il ("İl grafikleri" menüsü buna döner; lib/ilim.ts)
+    sonIlKaydet(plate);
     return () => {
       cancelled = true;
     };
@@ -85,7 +81,6 @@ export default function HistoryCharts({
 
   const hasTraffic = rows.some((r) => r.congestionPct != null);
   const hasAir = rows.some((r) => r.pm10 != null);
-  const name = provinces.find((p) => p.plate === plate)?.name ?? "";
 
   // Günlük görünümlerde her gün eksende bir kez: gece yarısı (İstanbul, UTC+3)
   const gunler = useMemo(() => {
@@ -113,19 +108,6 @@ export default function HistoryCharts({
 
   return (
     <div className="history">
-      <div className="history-controls">
-        <label className="select">
-          <span>İl</span>
-          <select value={plate} onChange={(e) => setPlate(Number(e.target.value))}>
-            {provinces.map((p) => (
-              <option key={p.plate} value={p.plate}>
-                {p.name}
-              </option>
-            ))}
-          </select>
-        </label>
-      </div>
-
       <YogunHarita plate={plate} name={name} />
 
       <div className="history-range">

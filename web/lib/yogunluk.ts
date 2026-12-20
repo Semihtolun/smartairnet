@@ -2,6 +2,7 @@ import { VectorTile } from "@mapbox/vector-tile";
 import Protobuf from "pbf";
 import { unstable_cache } from "next/cache";
 import sinirlar from "@/data/il-sinirlari.json";
+import { inside } from "@/lib/geo";
 
 /**
  * Bir ilde trafiğin ŞU AN en yoğun olduğu yerler.
@@ -66,19 +67,6 @@ function km(a: LngLat, b: LngLat): number {
   const dx = (a.lon - b.lon) * 111.32 * Math.cos(rad((a.lat + b.lat) / 2));
   const dy = (a.lat - b.lat) * 110.57;
   return Math.hypot(dx, dy);
-}
-
-function inside(lon: number, lat: number, rings: Ring[]): boolean {
-  for (const r of rings) {
-    let hit = false;
-    for (let i = 0, j = r.length - 1; i < r.length; j = i++) {
-      const [x1, y1] = r[i];
-      const [x2, y2] = r[j];
-      if (y1 > lat !== y2 > lat && lon < ((x2 - x1) * (lat - y1)) / (y2 - y1) + x1) hit = !hit;
-    }
-    if (hit) return true;
-  }
-  return false;
 }
 
 /** İli kaplayan karolar (sınırın hiç değmediği köşe karoları atlanır). */

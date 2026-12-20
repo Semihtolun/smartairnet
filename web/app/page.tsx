@@ -177,9 +177,6 @@ export default async function Home() {
       <section className="bolum kapanis" aria-labelledby="kapanis-baslik">
         <h2 id="kapanis-baslik">Şehrinizde hava şu an ne kadar hareketli?</h2>
         <Link href="/harita" className="button">Haritada bakın</Link>
-        <p className="bolum-not">
-          Sitedeki içerik proje ekibine aittir; TÜBİTAK'ın ya da üniversitenin resmî görüşü değildir.
-        </p>
       </section>
     </main>
   );

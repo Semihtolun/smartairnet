@@ -81,3 +81,20 @@ export function currentTheme(): Theme {
   if (forced === "dark" || forced === "light") return forced;
   return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
 }
+
+/** Erişilebilirlik panelinde tema değişince yayılan olay (lib/erisilebilirlik.ts). */
+export const TEMA_OLAYI = "sa-tema";
+
+/**
+ * Tema değişimini dinler: hem işletim sistemi teması hem sitedeki tema
+ * seçimi (data-theme). Dinlemeyi bırakan işlevi döndürür.
+ */
+export function onThemeChange(cb: () => void): () => void {
+  const mq = window.matchMedia("(prefers-color-scheme: dark)");
+  mq.addEventListener("change", cb);
+  window.addEventListener(TEMA_OLAYI, cb);
+  return () => {
+    mq.removeEventListener("change", cb);
+    window.removeEventListener(TEMA_OLAYI, cb);
+  };
+}

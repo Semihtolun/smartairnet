@@ -1,18 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
 import { BrandMark } from "@/components/Icons";
-
-const LINKS = [
-  { href: "/", label: "Proje", match: (p: string) => p === "/" },
-  { href: "/harita", label: "Harita", match: (p: string) => p.startsWith("/harita") },
-  { href: "/il/61", label: "İl grafikleri", match: (p: string) => p.startsWith("/il/") },
-  { href: "/hakkinda", label: "Veri ve yöntem", match: (p: string) => p.startsWith("/hakkinda") },
-];
+import TemaDugmesi from "@/components/TemaDugmesi";
+import { useSayfalar } from "@/lib/sayfalar";
 
 export default function TopBar() {
-  const pathname = usePathname() ?? "/";
+  const sayfalar = useSayfalar();
   return (
     <header className="topbar">
       <Link href="/" className="brand" aria-label="SmartAirNet ana sayfa">
@@ -20,17 +14,25 @@ export default function TopBar() {
         <span>SmartAirNet</span>
       </Link>
       <nav aria-label="Ana menü">
-        {LINKS.map((l) => (
+        {sayfalar.map((s) => (
           <Link
-            key={l.href}
-            href={l.href}
-            className={l.match(pathname) ? "active" : ""}
-            aria-current={l.match(pathname) ? "page" : undefined}
+            key={s.label}
+            href={s.href}
+            className={s.aktif ? "active" : ""}
+            aria-current={s.aktif ? "page" : undefined}
           >
-            {l.label}
+            {s.kisa ? (
+              <>
+                <span className="ad-uzun">{s.label}</span>
+                <span className="ad-kisa">{s.kisa}</span>
+              </>
+            ) : (
+              s.label
+            )}
           </Link>
         ))}
       </nav>
+      <TemaDugmesi />
     </header>
   );
 }

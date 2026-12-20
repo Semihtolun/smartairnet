@@ -70,8 +70,8 @@ export default function About() {
         <p>
           <strong>Trafik.</strong> İl merkezindeki ölçüm noktasında anlık hızın, yolun serbest akış
           hızına göre ne kadar düştüğü gösterilir. %0 akıcı trafik, %100 durmuş trafik demektir.
-          Haritadaki renkli yol çizgileri ise TomTom'un yalnızca gecikme yaşanan yolları gösteren
-          katmanıdır.
+          Haritadaki renkli yol çizgileri ise TomTom'un trafik katmanıdır: her yol, kendi serbest
+          akış hızına göre yeşilden (akıcı) kırmızıya (tıkalı) renklenir.
         </p>
         <p>
           <strong>Bir ildeki en yoğun yer.</strong> Seçilen ilin sınırları içindeki ana yolların

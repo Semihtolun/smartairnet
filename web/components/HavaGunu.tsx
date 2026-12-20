@@ -112,23 +112,26 @@ export default function HavaGunu({ data }: { data: KarisimNokta[] }) {
           </g>
         )}
       </svg>
-      <table className="sr-only">
-        <caption>Havanın karıştığı yükseklik, son 24 saat, illerin ortancası</caption>
-        <thead>
-          <tr>
-            <th scope="col">Saat</th>
-            <th scope="col">Metre</th>
-          </tr>
-        </thead>
-        <tbody>
-          {data.map((d) => (
-            <tr key={d.ts}>
-              <td>{saat(d.ts)}</td>
-              <td>{d.m}</td>
+      {/* sr-only tabloya değil kaba verilir: tablo 1 piksele inmez, telefonda sayfayı taşırır */}
+      <div className="sr-only">
+        <table>
+          <caption>Havanın karıştığı yükseklik, son 24 saat, illerin ortancası</caption>
+          <thead>
+            <tr>
+              <th scope="col">Saat</th>
+              <th scope="col">Metre</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {data.map((d) => (
+              <tr key={d.ts}>
+                <td>{saat(d.ts)}</td>
+                <td>{d.m}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </div>
   );
 }

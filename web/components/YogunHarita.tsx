@@ -4,7 +4,8 @@ import { useEffect, useRef, useState } from "react";
 import maplibregl from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 import { firstSymbolLayer, FLOW_TILES, HARITA_DILI, STYLE_URL, TOMTOM_KEY } from "@/lib/harita";
-import { currentTheme, type Theme } from "@/lib/palette";
+import { currentTheme, onThemeChange, type Theme } from "@/lib/palette";
+import { hareketAzalt } from "@/lib/erisilebilirlik";
 import type { YogunYer, Yogunluk } from "@/lib/yogunluk";
 
 /**
@@ -26,7 +27,9 @@ export default function YogunHarita({ plate, name }: { plate: number; name: stri
   const map = useRef<maplibregl.Map | null>(null);
   const markers = useRef<maplibregl.Marker[]>([]);
   const [theme, setTheme] = useState<Theme | null>(null);
-  const [ready, setReady] = useState(false);
+  // Yüklenmesi biten harita nesnesi (boolean değil): tema değişince harita
+  // yeniden kurulur; yeni harita yüklenmeden katman eklenmesin (MapView ile aynı)
+  const [hazir, setHazir] = useState<maplibregl.Map | null>(null);
   const [data, setData] = useState<Yogunluk | null>(null);
   const [error, setError] = useState<string | null>(null);
   /** Seçili yoğun yerin sırası; null = ilin tamamı. */
@@ -52,10 +55,7 @@ export default function YogunHarita({ plate, name }: { plate: number; name: stri
 
   useEffect(() => {
     setTheme(currentTheme());
-    const mq = window.matchMedia("(prefers-color-scheme: dark)");
-    const onChange = () => setTheme(currentTheme());
-    mq.addEventListener("change", onChange);
-    return () => mq.removeEventListener("change", onChange);
+    return onThemeChange(() => setTheme(currentTheme()));
   }, []);
 
   useEffect(() => {
@@ -74,10 +74,16 @@ export default function YogunHarita({ plate, name }: { plate: number; name: stri
     });
     map.current = m;
     m.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-right");
-    m.on("load", () => setReady(true));
+    m.on("load", () => setHazir(m));
+    // Koyu stilde eksik simge ("circle-11"): boş görselle karşıla (MapView ile aynı)
+    m.on("styleimagemissing", (e) => {
+      if (!m.hasImage(e.id)) m.addImage(e.id, { width: 1, height: 1, data: new Uint8Array(4) });
+    });
     return () => {
-      setReady(false);
+      setHazir(null);
       markers.current = [];
+      // Yüklenirken kaldırılan stilin iptal hatasını yut (MapView ile aynı)
+      m.style?.on("error", () => {});
       m.remove();
       map.current = null;
     };
@@ -86,7 +92,7 @@ export default function YogunHarita({ plate, name }: { plate: number; name: stri
   // İl sınırı, yol çizgileri ve işaretler
   useEffect(() => {
     const m = map.current;
-    if (!m || !ready || !theme) return;
+    if (!m || hazir !== m || !theme) return;
     markers.current.forEach((k) => k.remove());
     markers.current = [];
 
@@ -118,18 +124,18 @@ export default function YogunHarita({ plate, name }: { plate: number; name: stri
       el.addEventListener("click", () => setSecili(i));
       markers.current.push(new maplibregl.Marker({ element: el }).setLngLat([y.lon, y.lat]).addTo(m));
     });
-  }, [ready, theme, data]);
+  }, [hazir, theme, data]);
 
   // Görünüm: seçili yere ya da ilin tamamına
   useEffect(() => {
     const m = map.current;
-    if (!m || !ready || !data) return;
-    const sakin = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (!m || hazir !== m || !data) return;
+    const sakin = hareketAzalt();
     markers.current.forEach((k, i) => k.getElement().classList.toggle("secili", i === secili));
     const y = secili === null ? undefined : data.yerler[secili];
     if (y) m.flyTo({ center: [y.lon, y.lat], zoom: 13, duration: sakin ? 0 : 1200 });
     else m.fitBounds(data.kutu, { padding: 28, duration: sakin ? 0 : 900 });
-  }, [ready, data, secili]);
+  }, [hazir, data, secili]);
 
   const saat = data
     ? new Date(data.ts).toLocaleTimeString("tr-TR", { timeZone: "Europe/Istanbul", hour: "2-digit", minute: "2-digit" })
@@ -162,7 +168,7 @@ export default function YogunHarita({ plate, name }: { plate: number; name: stri
                     <span>
                       <strong>{yerAdi(y)}</strong>
                       <small>
-                        {y.yol && y.semt ? `${y.semt}, ` : ""}boş yola göre {yuzde(y.yavaslama)} yavaş
+                        {y.yol && y.semt ? `${y.semt}, ` : ""}serbest akış hızından {yuzde(y.yavaslama)} yavaş
                       </small>
                     </span>
                   </button>
