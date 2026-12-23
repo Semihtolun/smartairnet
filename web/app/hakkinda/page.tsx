@@ -128,9 +128,14 @@ export default function About() {
 
         <h2>Atıf</h2>
         <p>
-          Hava kalitesi: İstanbul Büyükşehir Belediyesi Açık Veri Portalı (data.ibb.gov.tr); T.C.
-          Çevre, Şehircilik ve İklim Değişikliği Bakanlığı; European Environment Agency. Trafik: TomTom. Meteoroloji: Open-Meteo. Harita: OpenFreeMap, © OpenStreetMap
-          katkıcıları; ülke ve il sınırları: Natural Earth.
+          Hava kalitesi: İstanbul Büyükşehir Belediyesi Açık Veri Portalı (
+          <a href="https://data.ibb.gov.tr" target="_blank" rel="noopener noreferrer">data.ibb.gov.tr</a>,{" "}
+          <a href="https://data.ibb.gov.tr/license" target="_blank" rel="noopener noreferrer">
+            İBB Açık Veri Lisansı
+          </a>
+          ; İBB bu projeyi onaylamış ya da desteklemiş değildir); T.C. Çevre, Şehircilik ve İklim
+          Değişikliği Bakanlığı; European Environment Agency. Trafik: TomTom. Meteoroloji: Open-Meteo.
+          Harita: OpenFreeMap, © OpenStreetMap katkıcıları; ülke ve il sınırları: Natural Earth.
         </p>
       </div>
     </main>
