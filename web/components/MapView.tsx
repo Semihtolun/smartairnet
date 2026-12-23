@@ -1057,12 +1057,7 @@ export default function MapView({ snapshot }: { snapshot: any }) {
               </h1>
             </>
           ) : layer === "air" ? (
-            airRanked.length === 1 ? (
-              <h1>
-                Canlı resmî ölçüm şu an yalnızca {locative(airRanked[0].name)} var:{" "}
-                {airByPlate.get(airRanked[0].plate)?.station_count ?? ""} istasyonun medyanı.
-              </h1>
-            ) : airRanked.length > 0 ? (
+            airRanked.length > 0 ? (
               <h1>
                 {airRanked.length} ilde güncel resmî ölçüm var. En yüksek değer {locative(airRanked[0].name)}.
               </h1>
@@ -1149,9 +1144,8 @@ export default function MapView({ snapshot }: { snapshot: any }) {
         ) : layer === "air" ? (
           <div className="panel-empty">
             <p>
-              Canlı resmî ölçüm şimdilik yalnızca İstanbul'dan alınabiliyor, o da şu an gelmiyor.
-              Diğer illerin ölçümleri açık bir veri servisiyle yayınlanmıyor. Geçmiş yılların
-              doğrulanmış ölçümleri analizde kullanılıyor.
+              Türkiye'nin resmî istasyon ölçümleri şu an hiçbir açık kaynakta güncel olarak
+              yayınlanmıyor. Geçmiş yılların doğrulanmış ölçümleri analizde kullanılıyor.
             </p>
             <div className="panel-actions">
               <button className="button" onClick={() => setLayer("traffic")}>Trafik haritasını aç</button>
@@ -1172,8 +1166,7 @@ export default function MapView({ snapshot }: { snapshot: any }) {
           {layer === "air" ? (
             <>
               Her il için o ildeki resmî istasyonların <Terim k="medyan">medyanı</Terim>. Kategori, ulusal Hava
-              Kalitesi İndeksi'ne göre en kötü kirleticiden belirlenir. İstanbul'un ölçümleri: İstanbul Büyükşehir
-              Belediyesi Açık Veri Portalı.
+              Kalitesi İndeksi'ne göre en kötü kirleticiden belirlenir.
             </>
           ) : layer === "traffic" ? (
             <>

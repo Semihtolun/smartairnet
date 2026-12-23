@@ -71,7 +71,6 @@ dışarıdan tetikleniyor:
 | Meteoroloji | Open-Meteo (model) | Çalışıyor; analizde kontrol değişkeni |
 | Hava kalitesi (ölçüm) | OpenAQ v3 | **Türkiye verisi bir aydan eski** (Kasım 2026) — pratikte boş |
 | Hava kalitesi (model) | Open-Meteo / CAMS | Toplanıyor ama haritada GÖSTERİLMİYOR |
-| Hava kalitesi (İstanbul) | İBB Açık Veri (`collector/sources/ibb.py`, anahtarsız) | Çalışıyor: 27 sabit istasyon, saatlik, µg/m³. Resmî sayılır: Aksaray'da Bakanlık verisiyle saat saat aynı çıktı. Sitede kaynak olarak İBB yazılmalı (lisans şartı). Analizde `--ibb` |
 | Hava kalitesi (resmî) | Bakanlık (sim.csb.gov.tr) | Canlı veri yok. Dilekçe GÖNDERİLMEYECEK (ekip kararı, 23 Aralık 2026). Geçmiş veri sayfadan elle indirilir (karar 18) |
 | Hava kalitesi (geçmiş) | EEA indirme servisi (Türkiye, doğrulanmış E1a) | Saatlik, 2015–2025, PM10'da 343 dosya. Canlı değil: EEA'nin güncel (E2a) servisinde Türkiye boş (Aralık 2026'da denendi) |
 
@@ -238,9 +237,11 @@ dışarıdan tetikleniyor:
 1. ~~Bakanlık Excel'lerini içe aktarma betiği~~ — `analysis/bakanlik.py` (karar 18). Kalan: birkaç
    ilin istasyonlarını en az bir aylık dönem için indirmek
    (sim.csb.gov.tr/STN/STN_Report/StationDataDownloadNew).
-2. ~~Bakanlığa veri erişim dilekçesi~~ — gönderilmeyecek (23 Aralık 2026). Canlı hava yalnızca İstanbul'da,
-   İBB'den (ekip kararı, 24 Aralık 2026). Diğer iller "veri yok" kalır (karar 1). WAQI (aqicn.org) bilerek
-   kullanılmadı: değerleri µg/m³ değil ABD AQI indeksi olarak veriyor, yayından önce WAQI'ye haber vermek gerekiyor.
+2. ~~Bakanlığa veri erişim dilekçesi~~ — gönderilmeyecek (23 Aralık 2026). Haritada canlı hava ölçümü yok;
+   bütün iller "veri yok" kalır (karar 1). Denenip bırakılanlar (ekip kararı, 24 Aralık 2026):
+   - İBB Açık Veri (İstanbul, 27 istasyon, açık lisans): yerelde çalıştı, GitHub Actions'tan boş döndü
+     (neden doğrulanmadı); ekip kaldırılmasını istedi. Kod `git show e814b78` geçmişinde duruyor.
+   - WAQI (aqicn.org): değerleri µg/m³ değil ABD AQI indeksi olarak veriyor, yayından önce WAQI'ye haber vermek gerekiyor.
 3. ~~GitHub Actions secrets~~ — tanımlı (`FIREBASE_SERVICE_ACCOUNT`, `NEXT_PUBLIC_TOMTOM_KEY`,
    `OPENAQ_API_KEY`); Aralık 2026'dan beri tetikleme 15 dakikada bir, toplama saatte bir.
 4. Vercel'e yayın (Root Directory: `web`). Yerel `npm run build` 18 Aralık 2026'da `main` + erişilebilirlik ve il kartı değişiklikleriyle başarıyla geçti (tip kontrolü dahil).

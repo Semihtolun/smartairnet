@@ -356,8 +356,7 @@ function HavaBolumu({
         <>
           <p className="ik-bos">Bu ilde şu an güncel resmî hava kalitesi ölçümü yok.</p>
           <p className="ik-not">
-            Canlı resmî ölçüm şimdilik yalnızca İstanbul'dan, Büyükşehir Belediyesi'nin açık verisinden alınıyor.
-            Diğer illerin ölçümleri açık bir veri servisiyle yayınlanmıyor. Model tahmini bilerek gösterilmiyor.
+            Resmî istasyon verileri şu an açık kaynaklarda güncel yayınlanmıyor. Model tahmini bilerek gösterilmiyor.
           </p>
         </>
       )}
