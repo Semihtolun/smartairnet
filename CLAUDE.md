@@ -238,9 +238,9 @@ dışarıdan tetikleniyor:
 1. ~~Bakanlık Excel'lerini içe aktarma betiği~~ — `analysis/bakanlik.py` (karar 18). Kalan: birkaç
    ilin istasyonlarını en az bir aylık dönem için indirmek
    (sim.csb.gov.tr/STN/STN_Report/StationDataDownloadNew).
-2. ~~Bakanlığa veri erişim dilekçesi~~ — gönderilmeyecek (23 Aralık 2026). Canlı hava: İstanbul İBB'den;
-   diğer iller için WAQI (aqicn.org, ücretsiz anahtar) değerlendiriliyor: değerleri µg/m³ değil ABD AQI
-   indeksi olarak veriyor, yalnızca sitede gösterim için, analize girmez.
+2. ~~Bakanlığa veri erişim dilekçesi~~ — gönderilmeyecek (23 Aralık 2026). Canlı hava yalnızca İstanbul'da,
+   İBB'den (ekip kararı, 24 Aralık 2026). Diğer iller "veri yok" kalır (karar 1). WAQI (aqicn.org) bilerek
+   kullanılmadı: değerleri µg/m³ değil ABD AQI indeksi olarak veriyor, yayından önce WAQI'ye haber vermek gerekiyor.
 3. ~~GitHub Actions secrets~~ — tanımlı (`FIREBASE_SERVICE_ACCOUNT`, `NEXT_PUBLIC_TOMTOM_KEY`,
    `OPENAQ_API_KEY`); Aralık 2026'dan beri tetikleme 15 dakikada bir, toplama saatte bir.
 4. Vercel'e yayın (Root Directory: `web`). Yerel `npm run build` 18 Aralık 2026'da `main` + erişilebilirlik ve il kartı değişiklikleriyle başarıyla geçti (tip kontrolü dahil).
