@@ -8,7 +8,7 @@ madde bir sorunu çözmek için yapıldı, geri alınırsa sorun geri gelir.
 
 Türkiye genelinde hava kirliliği ve trafik yoğunluğunu harita üzerinde
 gösteren, aralarındaki ilişkiyi analiz eden bir web sitesi. TÜBİTAK 2209-A
-öğrenci araştırma projesi (KTÜ, danışman Dr. Öğr. Üyesi Murat Kılınç).
+öğrenci araştırma projesi (KTÜ, danışman Doç. Dr. Murat Kılınç).
 Üç kişilik ekip, üç bilgisayardan GitHub üzerinden çalışıyor.
 
 ## Klasörler

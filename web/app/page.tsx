@@ -168,7 +168,7 @@ export default async function Home() {
             </div>
             <div>
               <dt>Danışman</dt>
-              <dd>Dr. Öğr. Üyesi Murat Kılınç</dd>
+              <dd>Doç. Dr. Murat Kılınç</dd>
             </div>
           </dl>
         </div>

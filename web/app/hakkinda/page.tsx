@@ -113,7 +113,7 @@ export default function About() {
         <h2>Proje</h2>
         <p>
           TÜBİTAK 2209-A Üniversite Öğrencileri Araştırma Projeleri Destekleme Programı kapsamında,
-          Karadeniz Teknik Üniversitesi'nde Dr. Öğr. Üyesi Murat Kılınç danışmanlığında
+          Karadeniz Teknik Üniversitesi'nde Doç. Dr. Murat Kılınç danışmanlığında
           yürütülmektedir.
         </p>
 
