@@ -21,7 +21,7 @@ from datetime import datetime, timezone
 
 import aggregate
 import config
-from sources import ibb, openaq, openmeteo, tomtom, uhkia
+from sources import openaq, openmeteo, tomtom, uhkia
 
 logging.basicConfig(
     level=logging.INFO,
@@ -89,16 +89,6 @@ def build_snapshot(now: datetime, force: bool = False, last: dict | None = None)
             stations = uhkia.fetch_latest()
             if stations:
                 payload["sources"].append("uhkia")
-
-        # İstanbul: İBB'nin açık verisi (resmî, saatlik). Aynı istasyonlar iki kez
-        # sayılmasın diye İBB geldiyse öbür kaynağın İstanbul resmî kayıtları çıkar.
-        istanbul = ibb.fetch_latest()
-        if istanbul:
-            payload["sources"].append("ibb")
-            stations = istanbul + [
-                s for s in stations or []
-                if not (s.get("plate") == ibb.PLATE and s.get("sensor_type") != "low_cost")
-            ]
         if stations:
             payload["air_stations"] = stations
 

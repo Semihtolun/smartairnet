@@ -45,8 +45,7 @@ export function hazeOf(snapshot: Snapshot): number {
     .filter((r) => r.source === "station")
     .map((r) => dominantPollutant(r))
     .filter(Boolean);
-  // Birkaç ilin ölçümü Türkiye'nin tamamını temsil etmez
-  if (measured.length < 10) return 0.3;
+  if (!measured.length) return 0.3;
   return measured.filter((d) => d!.category.level > 0).length / measured.length;
 }
 

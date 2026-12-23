@@ -36,18 +36,10 @@ export default function About() {
               <td><span className="state ok">Güncel</span></td>
             </tr>
             <tr>
-              <td>Hava kalitesi, İstanbul</td>
-              <td>
-                İstanbul Büyükşehir Belediyesi Açık Veri Portalı. Sabit istasyonların resmî saatlik
-                ölçümleri (PM10, NO₂, SO₂, O₃, CO).
-              </td>
-              <td><span className="state ok">Güncel</span></td>
-            </tr>
-            <tr>
-              <td>Hava kalitesi, diğer iller</td>
+              <td>Hava kalitesi, güncel</td>
               <td>
                 Çevre, Şehircilik ve İklim Değişikliği Bakanlığı Ulusal Hava Kalitesi İzleme Ağı.
-                Canlı ölçümler açık bir veri servisiyle yayınlanmıyor; bu illerde canlı hava değeri
+                Canlı ölçümler açık bir veri servisiyle yayınlanmıyor; haritada canlı hava değeri
                 gösterilmiyor.
               </td>
               <td><span className="state">Canlı yok</span></td>
@@ -128,13 +120,8 @@ export default function About() {
 
         <h2>Atıf</h2>
         <p>
-          Hava kalitesi: İstanbul Büyükşehir Belediyesi Açık Veri Portalı (
-          <a href="https://data.ibb.gov.tr" target="_blank" rel="noopener noreferrer">data.ibb.gov.tr</a>,{" "}
-          <a href="https://data.ibb.gov.tr/license" target="_blank" rel="noopener noreferrer">
-            İBB Açık Veri Lisansı
-          </a>
-          ; İBB bu projeyi onaylamış ya da desteklemiş değildir); T.C. Çevre, Şehircilik ve İklim
-          Değişikliği Bakanlığı; European Environment Agency. Trafik: TomTom. Meteoroloji: Open-Meteo.
+          Hava kalitesi: T.C. Çevre, Şehircilik ve İklim Değişikliği Bakanlığı; European Environment
+          Agency. Trafik: TomTom. Meteoroloji: Open-Meteo.
           Harita: OpenFreeMap, © OpenStreetMap katkıcıları; ülke ve il sınırları: Natural Earth.
         </p>
       </div>

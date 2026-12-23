@@ -137,21 +137,6 @@ def oku_klasor(folder: str | Path) -> pd.DataFrame:
     return df
 
 
-def ibb_gecmis(start: datetime, end: datetime) -> pd.DataFrame:
-    """İstanbul'un İBB açık verisinden saatlik ölçümleri; `oku` ile aynı biçim."""
-    from sources import ibb  # collector/sources/ibb.py
-
-    rows = []
-    for s in ibb.stations():
-        for ts, vals in ibb.hourly(s["id"], start, end):
-            rows.append({"ts": pd.Timestamp(ts).tz_convert("UTC") - SAAT_KAYMASI,
-                         "plate": ibb.PLATE, "name": ibb.PROVINCE, "station": s["name"], **vals})
-    df = pd.DataFrame(rows)
-    if not df.empty:
-        log.info("İBB: %d istasyon, %d istasyon-saat", df["station"].nunique(), len(df))
-    return df
-
-
 def il_saatlik(df: pd.DataFrame) -> pd.DataFrame:
     """İl × saat: istasyonların medyanı (CLAUDE.md, karar 3)."""
     cols = [c for c in KIRLETICI.values() if c in df.columns]
