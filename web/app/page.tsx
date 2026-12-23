@@ -128,8 +128,9 @@ export default async function Home() {
             Hava kalitesi ölçümü olmayan bir şehri boş bırakıyoruz; tahminle doldurmuyoruz.
           </p>
           <p>
-            Canlı resmî ölçümler henüz haritada yok. Bu veriye erişmek için Çevre, Şehircilik ve İklim
-            Değişikliği Bakanlığı'na başvuru hazırlıyoruz.{" "}
+            Canlı resmî ölçümler şimdilik yalnızca İstanbul'da var; Büyükşehir Belediyesi'nin açık
+            verisinden alıyoruz. Diğer illerin canlı ölçümleri açık bir veri servisiyle
+            yayınlanmadığı için o illeri boş bırakıyoruz.{" "}
             <Link href="/hakkinda">Veri ve yöntemin ayrıntıları</Link>
           </p>
         </div>
