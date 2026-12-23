@@ -58,15 +58,15 @@ dışarıdan tetikleniyor:
   Sistem GitHub'ın kendi zamanlayıcısıyla çalışmaya devam eder; veri kaybolmaz.
 - **Kontrol:** GitHub → Actions → Veri Toplama; satırlar 15 dk arayla `workflow_dispatch`
   olarak dizilmeli. Ya da Firestore `snapshots/latest.updated` alanı.
-- **Kota:** TomTom Flow Segment Data ayda 20.000 istek (bkz. "Veri kaynakları", trafik satırı; `config.py` başındaki
-  "2.500/gün" hesabı eskidi), Firestore ~200 yazma/gün (sınır 20.000),
+- **Kota:** TomTom Flow Segment Data ayda 20.000 istek; trafik günde 7 saatte toplanır, ~17.600 istek/ay
+  (hesap `config.py` başında; bkz. karar 31), Firestore ~200 yazma/gün (sınır 20.000),
   Actions public depoda ücretsiz.
 
 ## Veri kaynakları
 
 | Veri | Kaynak | Durum |
 |---|---|---|
-| Trafik (sayısal) | TomTom Flow Segment Data, 81 il merkezi | **19 Aralık 2026 18:42'den beri DURDU:** TomTom 403 `InsufficientFunds` dönüyor. Ücretsiz kota ayda **20.000** istek (docs.tomtom.com/pricing, Aralık 2026); "günde 2.500" bilgisi eskimiş. 81 il × saatlik ayda ~58.000 istek eder. Toplayıcı hata vermeden trafiksiz devam ediyor. Noktalar şehir içi caddede (Aralık 2026'da 18 il düzeltildi) |
+| Trafik (sayısal) | TomTom Flow Segment Data, 81 il merkezi | 81 il, günde 7 saat: 07, 08, 09, 13, 17, 18, 19 (karar 31). **19 Aralık 2026 18:42 – kota yenilenene kadar (muhtemelen 1 Ocak 2027) veri YOK:** ücretsiz kota bitti, TomTom 403 `InsufficientFunds` döndü. Noktalar şehir içi caddede (Aralık 2026'da 18 il düzeltildi) |
 | Trafik (harita) | TomTom Flow Tiles, tarayıcıdan | Çalışıyor |
 | Meteoroloji | Open-Meteo (model) | Çalışıyor; analizde kontrol değişkeni |
 | Hava kalitesi (ölçüm) | OpenAQ v3 | **Türkiye verisi bir aydan eski** (Kasım 2026) — pratikte boş |
@@ -232,6 +232,15 @@ dışarıdan tetikleniyor:
     - 10 dakikalık önbellek bellektedir, ISR değildir: ISR süresi dolan görseli bir kez daha verir, eski veri paylaşılırdı.
     - Zemindeki çizgiler ilin rüzgâr yönü ve hızıdır. Kısa ve düz çizmeyin, yağmura benziyor.
     - Next 15.0.x'in `next/og` paketi Windows'ta "Invalid URL" ile çöker; dosyanın başındaki düzeltme yalnızca Windows'ta çalışır.
+31. **Trafik günde 7 saatte toplanır** (`config.TRAFFIC_HOURS_TR` = 07, 08, 09, 13, 17, 18, 19 Türkiye saati;
+    `config.traffic_due`). TomTom Flow Segment Data'nın ücretsiz kotası ayda 20.000 istek; 81 il saatte bir ~58.000
+    eder ve kota 19 Aralık 2026'da bitti. 81 il × 7 × 31 = 17.577. Ekip yoğun saatleri korumayı seçti (24 Aralık 2026):
+    analiz trafiğin kirliliğe etkisini en çok sabah ve akşam zirvesinde görür.
+    - Her saat diliminde bir kez toplanır; o saatin ilk turu alamazsa aynı saatin sonraki turu yeniden dener.
+    - Trafik hizalama payıyla (`ALIGN_TOLERANCE_MINUTES`) erken toplanmaz; yalnızca hava ve meteoroloji hizalanır.
+    - Analizde trafik artık yalnızca bu saatlerde var; 19 Aralık 2026 öncesi saatlikti. Saatlere göre karşılaştırma
+      yapılırken iki dönem ayrı tutulmalı. Gece trafiği ölçülmüyor.
+    - Saat eklemeden önce `config.py` başındaki kota hesabını güncelleyin.
 ## Sıradaki işler
 
 1. ~~Bakanlık Excel'lerini içe aktarma betiği~~ — `analysis/bakanlik.py` (karar 18). Kalan: birkaç

@@ -1,8 +1,8 @@
 """SmartAirNet toplayıcı — giriş noktası.
 
 GitHub Actions tarafından 15 dakikada bir çağrılır. Hangi kaynağın bu turda
-çalışacağına config.should_run karar verir, böylece tek workflow ile farklı
-sıklıklar yönetilir ve TomTom kotası aşılmaz.
+çalışacağına verinin yaşı (config.is_due) ve trafik saatleri (config.traffic_due)
+karar verir; böylece TomTom'un aylık kotası aşılmaz.
 
 Yerel çalıştırma:
     cd collector
@@ -39,18 +39,21 @@ def build_snapshot(now: datetime, force: bool = False, last: dict | None = None)
     """
     payload: dict = {"sources": [], "collected": []}
 
+    # Hava ve meteoroloji periyotla (saatte bir), trafik yalnızca belirli
+    # saatlerde toplanır (config.TRAFFIC_HOURS_TR; TomTom'un aylık kotası).
     groups = {
-        "traffic_focus": config.TIER1_EVERY_MINUTES,
-        "traffic_all": config.TIER2_EVERY_MINUTES,
         "air": config.AIR_EVERY_MINUTES,
         "weather": config.WEATHER_EVERY_MINUTES,
     }
+    traffic_groups = ("traffic_focus", "traffic_all")
     if force:
-        due_now = set(groups)
+        due_now = set(groups) | set(traffic_groups)
     elif last is not None:
         due_now = {g for g, every in groups.items() if config.is_due(every, now, last.get(g))}
-        # Bir grup toplanıyorsa, zamanı yaklaşanlar da katılsın: hepsi aynı kayda
-        # düşer ve analiz trafik + kirletici + meteorolojiyi aynı saatte bulur.
+        due_now |= {g for g in traffic_groups if config.traffic_due(now, last.get(g))}
+        # Bir grup toplanıyorsa, zamanı yaklaşan hava/meteoroloji de katılsın:
+        # hepsi aynı kayda düşer ve analiz trafik + kirletici + meteorolojiyi
+        # aynı saatte bulur. Trafik bu yolla erken toplanmaz (kota).
         if due_now:
             due_now |= {
                 g for g, every in groups.items()
@@ -58,18 +61,20 @@ def build_snapshot(now: datetime, force: bool = False, last: dict | None = None)
             }
     else:
         due_now = {g for g, every in groups.items() if config.should_run(every, now)}
+        if config.should_run(60, now) and config.traffic_due(now, None):
+            due_now |= set(traffic_groups)
 
-    def due(group: str, every: int) -> bool:
+    def due(group: str) -> bool:
         return group in due_now
 
     # --- Trafik (TomTom Flow Segment Data) -------------------------------
     traffic: list[dict] = []
-    if due("traffic_focus", config.TIER1_EVERY_MINUTES):
+    if due("traffic_focus"):
         got = tomtom.fetch_many(config.TIER1)
         if got:
             traffic += got
             payload["collected"].append("traffic_focus")
-    if due("traffic_all", config.TIER2_EVERY_MINUTES):
+    if due("traffic_all"):
         got = tomtom.fetch_many(config.TIER2)
         if got:
             traffic += got
@@ -79,7 +84,7 @@ def build_snapshot(now: datetime, force: bool = False, last: dict | None = None)
         payload["sources"].append("tomtom")
 
     # --- Hava kalitesi ----------------------------------------------------
-    if due("air", config.AIR_EVERY_MINUTES):
+    if due("air"):
         # Birincil: OpenAQ (resmî istasyon ölçümleri). Anahtar yoksa UHKİA
         # denenir; o da tanımlı değilse yalnızca model verisi kalır.
         stations = openaq.fetch_latest()
@@ -107,7 +112,7 @@ def build_snapshot(now: datetime, force: bool = False, last: dict | None = None)
                      n_station, 81 - n_station)
 
     # --- Meteoroloji (kontrol değişkeni) ----------------------------------
-    if due("weather", config.WEATHER_EVERY_MINUTES):
+    if due("weather"):
         weather = openmeteo.fetch_weather(config.PROVINCES)
         if weather:
             payload["weather"] = weather
