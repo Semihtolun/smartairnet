@@ -1,15 +1,17 @@
 """
 SmartAirNet — merkezi konfigürasyon.
 
-Kota matematiği (TomTom ücretsiz katman: 2.500 tile-dışı istek/gün):
-    81 il × 24 çalışma/gün  =  1.944 istek/gün   (kotanın %78'i)
+Kota matematiği (TomTom Flow Segment Data ücretsiz katmanı: AYDA 20.000 istek,
+docs.tomtom.com/pricing, Aralık 2026):
+    81 il × 7 saat/gün × 31 gün  =  17.577 istek/ay   (kotanın %88'i)
 
-81 ilin tamamı saatlik: hava kalitesi ve meteoroloji de saatlik toplandığı
-için analizde her il için aynı saate düşen trafik–hava–meteoroloji üçlüsü
-olur (kısmi korelasyon bunu ister) ve hiçbir il diğerlerinden sık
-örneklenmez. Kalan ~550 istek, yeniden denemeler ve elle tetiklenen turlar
-için pay. Sıklığı artırmak ya da il başına nokta eklemek bu payı yer; önce
-hesabı güncelleyin.
+Eski hesap "günde 2.500" idi; TomTom kotayı aylık 20.000'e indirmiş. 81 il
+saatte bir (~58.000/ay) toplanınca kota 19 Aralık 2026'da bitti, trafik
+durdu. Bu yüzden trafik yalnızca TRAFFIC_HOURS_TR saatlerinde toplanır:
+sabah ve akşam zirvesi + öğle. Analiz trafiğin kirliliğe etkisini en çok bu
+saatlerde görür; gece ve ara saatler bilerek atlanır. Kalan ~2.400 istek
+yeniden denemeler ve elle tetiklenen turlar için pay. Saat eklemek ya da il
+başına nokta eklemek bu payı yer; önce hesabı güncelleyin.
 
 Open-Meteo (10.000 çağrı/gün, 5.000/saat): tek çağrıda 1.000 koordinata kadar
 veri döndüğü için 81 il = 1 çağrı. Saatlik = 24 çağrı/gün.
@@ -28,8 +30,9 @@ BASE_DIR = Path(__file__).resolve().parent
 # periyodu vardır; `should_run` fonksiyonu hangi kaynağın bu turda çalışacağına
 # karar verir. Böylece tek workflow ile farklı sıklıklar yönetilir.
 
-TIER1_EVERY_MINUTES = 60    # "odak" 4 il de artık saatte bir (kota hesabı yukarıda)
-TIER2_EVERY_MINUTES = 60    # diğer 77 il: saatte bir (kota hesabı yukarıda)
+# Trafik (81 il): yalnızca bu saatlerde, her saatte bir kez (Türkiye saati).
+# Kota hesabı dosyanın başında; değiştirirken onu da güncelleyin.
+TRAFFIC_HOURS_TR = (7, 8, 9, 13, 17, 18, 19)
 AIR_EVERY_MINUTES = 60      # hava kalitesi: saatlik (kaynak zaten saatlik güncellenir)
 WEATHER_EVERY_MINUTES = 60  # meteoroloji: saatlik
 
@@ -60,6 +63,27 @@ def is_due(every_minutes: int, now, last_iso: str | None, tolerance: int = DUE_T
 
     last = datetime.strptime(last_iso, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=now.tzinfo)
     return now - last >= timedelta(minutes=every_minutes - tolerance)
+
+
+def traffic_due(now, last_iso: str | None) -> bool:
+    """Trafik bu turda toplanmalı mı?
+
+    Türkiye saati TRAFFIC_HOURS_TR içindeyse ve trafik bu saat dilimi içinde
+    henüz toplanmadıysa evet. Tetikleme 15 dakikada bir geldiği için saatin
+    ilk turu toplar; o tur trafiği alamazsa (TomTom hatası) aynı saatin
+    sonraki turu yeniden dener. Türkiye yaz saati uygulamadığı için sabit
+    UTC+3 kullanılır (Windows'ta tzdata paketi gerekmesin diye).
+    """
+    from datetime import datetime, timedelta, timezone
+
+    tr = timezone(timedelta(hours=3))
+    now_tr = now.astimezone(tr)
+    if now_tr.hour not in TRAFFIC_HOURS_TR:
+        return False
+    if not last_iso:
+        return True
+    last = datetime.strptime(last_iso, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc)
+    return last < now_tr.replace(minute=0, second=0, microsecond=0)
 
 
 def should_run(every_minutes: int, now) -> bool:
