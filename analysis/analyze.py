@@ -300,7 +300,10 @@ def main() -> int:
     ap.add_argument("--olcum", type=str, metavar="KLASÖR",
                     help="Kirleticiyi modelden değil, Bakanlık Excel'lerinden al (ör. ../data/bakanlik). "
                          "Sonuç Firestore'a değil analysis/output/olcum_analizi.json'a yazılır.")
+    ap.add_argument("--ibb", action="store_true",
+                    help="İstanbul'un resmî ölçümlerini İBB açık verisinden al (--olcum ile birlikte de olur).")
     args = ap.parse_args()
+    measured = bool(args.olcum or args.ibb)
 
     end = datetime.now(timezone.utc)
     start = end - timedelta(days=args.days)
@@ -321,9 +324,16 @@ def main() -> int:
         log.warning("Analiz edilecek veri yok.")
         return 0
 
-    if args.olcum:
-        from bakanlik import il_saatlik, oku_klasor
-        df = use_measurements(df, il_saatlik(oku_klasor(args.olcum)))
+    if measured:
+        from bakanlik import ibb_gecmis, il_saatlik, oku_klasor
+        parts = ([oku_klasor(args.olcum)] if args.olcum else []) + ([ibb_gecmis(start, end)] if args.ibb else [])
+        olcum = pd.concat(parts, ignore_index=True)
+        if olcum.empty:
+            log.warning("Ölçüm alınamadı.")
+            return 1
+        # Aynı istasyon iki kaynakta da varsa bir kez sayılır
+        olcum = olcum.drop_duplicates(["plate", "station", "ts"], keep="first")
+        df = use_measurements(df, il_saatlik(olcum))
         log.info("Ölçümle eşleşen: %d il-saat, %d il", len(df), df["plate"].nunique())
         if df.empty:
             log.warning("Ölçümlerle trafik aynı saatlere denk gelmiyor; --days değerini artırın.")
@@ -335,7 +345,7 @@ def main() -> int:
         "date": end.strftime("%Y-%m-%d"),
         "window_days": args.days,
         # Kirletici nereden: rapora yalnızca "ölçüm" sonuçları girer (karar 1, 18)
-        "pollutant_source": "olcum_bakanlik" if args.olcum else "model_open_meteo",
+        "pollutant_source": "olcum" if measured else "model_open_meteo",
         "cleaning": cleaning_report,
         "descriptive": descriptive(df).to_json(),
         "correlations": {},
@@ -358,7 +368,7 @@ def main() -> int:
         from figures import make_all
         make_all(df, stats)
 
-    if args.olcum:
+    if measured:
         out = Path(__file__).resolve().parent / "output" / "olcum_analizi.json"
         out.parent.mkdir(exist_ok=True)
         out.write_text(json.dumps(stats, ensure_ascii=False, indent=2), encoding="utf-8")

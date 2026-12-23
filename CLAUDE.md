@@ -58,19 +58,22 @@ dışarıdan tetikleniyor:
   Sistem GitHub'ın kendi zamanlayıcısıyla çalışmaya devam eder; veri kaybolmaz.
 - **Kontrol:** GitHub → Actions → Veri Toplama; satırlar 15 dk arayla `workflow_dispatch`
   olarak dizilmeli. Ya da Firestore `snapshots/latest.updated` alanı.
-- **Kota:** TomTom ~1.950 istek/gün (81 il × saatlik; sınır 2.500; hesap `config.py` başında), Firestore ~200 yazma/gün (sınır 20.000),
+- **Kota:** TomTom Flow Segment Data ayda 20.000 istek (bkz. "Veri kaynakları", trafik satırı; `config.py` başındaki
+  "2.500/gün" hesabı eskidi), Firestore ~200 yazma/gün (sınır 20.000),
   Actions public depoda ücretsiz.
 
 ## Veri kaynakları
 
 | Veri | Kaynak | Durum |
 |---|---|---|
-| Trafik (sayısal) | TomTom Flow Segment Data, 81 il merkezi | Çalışıyor (81/81), hepsi saatte bir (kota ~1.950/2.500 istek/gün, `config.py`). Noktalar şehir içi caddede (Aralık 2026'da 18 il düzeltildi) |
+| Trafik (sayısal) | TomTom Flow Segment Data, 81 il merkezi | **19 Aralık 2026 18:42'den beri DURDU:** TomTom 403 `InsufficientFunds` dönüyor. Ücretsiz kota ayda **20.000** istek (docs.tomtom.com/pricing, Aralık 2026); "günde 2.500" bilgisi eskimiş. 81 il × saatlik ayda ~58.000 istek eder. Toplayıcı hata vermeden trafiksiz devam ediyor. Noktalar şehir içi caddede (Aralık 2026'da 18 il düzeltildi) |
 | Trafik (harita) | TomTom Flow Tiles, tarayıcıdan | Çalışıyor |
 | Meteoroloji | Open-Meteo (model) | Çalışıyor; analizde kontrol değişkeni |
 | Hava kalitesi (ölçüm) | OpenAQ v3 | **Türkiye verisi bir aydan eski** (Kasım 2026) — pratikte boş |
 | Hava kalitesi (model) | Open-Meteo / CAMS | Toplanıyor ama haritada GÖSTERİLMİYOR |
-| Hava kalitesi (resmî) | Bakanlık (sim.csb.gov.tr) | Canlı erişim için Bakanlığa dilekçe (KTÜ üzerinden) hazırlandı, Aralık 2026; cevap bekleniyor. Geçmiş veri elle indirilecek |
+| Hava kalitesi (İstanbul) | İBB Açık Veri (`collector/sources/ibb.py`, anahtarsız) | Çalışıyor: 27 sabit istasyon, saatlik, µg/m³. Resmî sayılır: Aksaray'da Bakanlık verisiyle saat saat aynı çıktı. Sitede kaynak olarak İBB yazılmalı (lisans şartı). Analizde `--ibb` |
+| Hava kalitesi (resmî) | Bakanlık (sim.csb.gov.tr) | Canlı veri yok. Dilekçe GÖNDERİLMEYECEK (ekip kararı, 23 Aralık 2026). Geçmiş veri sayfadan elle indirilir (karar 18) |
+| Hava kalitesi (geçmiş) | EEA indirme servisi (Türkiye, doğrulanmış E1a) | Saatlik, 2015–2025, PM10'da 343 dosya. Canlı değil: EEA'nin güncel (E2a) servisinde Türkiye boş (Aralık 2026'da denendi) |
 
 ## Alınan kararlar (değiştirmeden önce okuyun)
 
@@ -235,8 +238,9 @@ dışarıdan tetikleniyor:
 1. ~~Bakanlık Excel'lerini içe aktarma betiği~~ — `analysis/bakanlik.py` (karar 18). Kalan: birkaç
    ilin istasyonlarını en az bir aylık dönem için indirmek
    (sim.csb.gov.tr/STN/STN_Report/StationDataDownloadNew).
-2. Bakanlığa veri erişim dilekçesi (canlı saatlik veri, istasyon listesi, geçmiş veri, sitede
-   gösterim izni): taslak hazır; bölüm/iletişim bilgisi ve imzalarla KTÜ üzerinden gönderilecek.
+2. ~~Bakanlığa veri erişim dilekçesi~~ — gönderilmeyecek (23 Aralık 2026). Canlı hava: İstanbul İBB'den;
+   diğer iller için WAQI (aqicn.org, ücretsiz anahtar) değerlendiriliyor: değerleri µg/m³ değil ABD AQI
+   indeksi olarak veriyor, yalnızca sitede gösterim için, analize girmez.
 3. ~~GitHub Actions secrets~~ — tanımlı (`FIREBASE_SERVICE_ACCOUNT`, `NEXT_PUBLIC_TOMTOM_KEY`,
    `OPENAQ_API_KEY`); Aralık 2026'dan beri tetikleme 15 dakikada bir, toplama saatte bir.
 4. Vercel'e yayın (Root Directory: `web`). Yerel `npm run build` 18 Aralık 2026'da `main` + erişilebilirlik ve il kartı değişiklikleriyle başarıyla geçti (tip kontrolü dahil).
