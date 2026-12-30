@@ -193,6 +193,8 @@ function TrafikBolumu({
   }
   const oran = t.free > 0 ? Math.min(1, t.cur / t.free) : 0;
   const canli = t.conf == null || t.conf > 0.6;
+  // Trafik günde 7 saatte ölçülür (karar 31): haritadaki sınırla aynı, 90 dakikadan eskisi "şu an" değildir
+  const eski = !zamani || Date.now() - Date.parse(zamani) > 90 * 60_000;
 
   return (
     <>
@@ -203,7 +205,7 @@ function TrafikBolumu({
       </div>
 
       {t.closed ? (
-        <p className="ik-uyari">Ölçülen yol şu an trafiğe kapalı.</p>
+        <p className="ik-uyari">{eski ? "Son ölçümde yol trafiğe kapalıydı." : "Ölçülen yol şu an trafiğe kapalı."}</p>
       ) : (
         <>
           <p className="ik-buyuk">
@@ -212,8 +214,8 @@ function TrafikBolumu({
           </p>
           <p className="ik-aciklama">
             {t.idx < 0.05
-              ? "Trafik akıcı: araçlar serbest akış hızında ilerliyor."
-              : `Araçlar serbest akış hızının %${Math.round(t.idx * 100)} altında ilerliyor.`}
+              ? `Trafik akıcı${eski ? "ydı" : ""}: araçlar serbest akış hızında ${eski ? "ilerliyordu" : "ilerliyor"}.`
+              : `Araçlar serbest akış hızının %${Math.round(t.idx * 100)} altında ${eski ? "ilerliyordu" : "ilerliyor"}.`}
           </p>
 
           {/* Hız karşılaştırması: çubuğun tamamı serbest akış hızı */}
@@ -222,7 +224,7 @@ function TrafikBolumu({
           </div>
           <div className="ik-hiz-etiket">
             <span>
-              Şu an <b>{t.cur} km/s</b>
+              {eski ? "Son ölçüm" : "Şu an"} <b>{t.cur} km/s</b>
             </span>
             <span>
               <Terim k="serbestAkis" /> <b>{t.free} km/s</b>
@@ -588,7 +590,7 @@ export default function IlKarti(p: Props) {
         </button>
         {p.gecmis && (
           <p className="ik-gecmis">
-            Harita geçmişi gösteriyor. <b>{p.gecmis.saat}</b>: {p.gecmis.deger}. Aşağıdaki değerler şu ana ait.
+            Harita geçmişi gösteriyor. <b>{p.gecmis.saat}</b>: {p.gecmis.deger}. Aşağıdaki değerler son ölçümlere ait.
           </p>
         )}
       </header>
