@@ -63,7 +63,7 @@ export type AirRecord = {
   sulphur_dioxide?: number | null;
   ozone?: number | null;
   carbon_monoxide?: number | null;
-  /** "24h": değer son 24 saatin ortalaması (WAQI, karar 32). */
+  /** "24h": PM10 son 24 saatin ortalaması, NO₂ saatlik (WAQI, karar 32). */
   avg?: string;
   /** İldeki en son istasyon ölçümünün zamanı (ISO, UTC). */
   measured_at?: string;

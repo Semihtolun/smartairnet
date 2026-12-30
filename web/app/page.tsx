@@ -128,7 +128,7 @@ export default async function Home() {
             Hava kalitesi ölçümü olmayan bir şehri boş bırakıyoruz; tahminle doldurmuyoruz.
           </p>
           <p>
-            Haritada, resmî istasyonların son 24 saatlik PM10 ortalamasını gösteriyoruz.{" "}
+            Haritada, resmî istasyonların son 24 saatlik PM10 ortalamasını ve saatlik NO₂ değerini gösteriyoruz.{" "}
             <Link href="/hakkinda">Veri ve yöntemin ayrıntıları</Link>
           </p>
         </div>
