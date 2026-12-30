@@ -67,7 +67,7 @@ export default function About() {
           <strong>Hava kalitesi.</strong> Her il için o ildeki resmî izleme istasyonlarının
           medyanı alınır; tek bir arızalı istasyon ilin değerini bozmasın diye ortalama yerine medyan
           kullanılır. Gösterilen değer o anki ölçüm değil, son 24 saatin PM10 ortalamasıdır; kategori
-          ulusal Hava Kalitesi İndeksi'nin PM10 sınırlarından belirlenir. Son altı saatte değer
+          ulusal Hava Kalitesi İndeksi'nin PM10 sınırlarından belirlenir. Son 12 saatte değer
           gelmeyen iller boş halka olarak gösterilir; boşluk model tahminiyle doldurulmaz.
         </p>
         <p>
