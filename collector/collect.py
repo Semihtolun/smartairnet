@@ -21,7 +21,7 @@ from datetime import datetime, timezone
 
 import aggregate
 import config
-from sources import openaq, openmeteo, tomtom, uhkia
+from sources import openaq, openmeteo, tomtom, uhkia, waqi
 
 logging.basicConfig(
     level=logging.INFO,
@@ -111,6 +111,20 @@ def build_snapshot(now: datetime, force: bool = False, last: dict | None = None)
             log.info("İl özeti: %s il istasyon ölçümüyle, %s ilde güncel ölçüm yok",
                      n_station, 81 - n_station)
 
+        # Sitede gösterilen güncel resmî PM10 (WAQI). Son 24 saatin ortalamasıdır,
+        # arşivi de dağıtılamaz: yalnızca `latest`e yazılır, geçmişe ve analize girmez.
+        live = waqi.fetch_latest()
+        if live:
+            payload["sources"].append("waqi")
+            low_cost = [s for s in stations or [] if s.get("sensor_type") == "low_cost"]
+            payload["latest_only"] = {
+                "air_stations": live + low_cost,
+                "air_province": waqi.annotate(aggregate.by_province(live, []), live),
+            }
+        elif "air_province" in payload:
+            # WAQI yanıt vermediyse önceki turun istasyonları güncelmiş gibi kalmasın
+            payload["latest_only"] = {"air_stations": stations or []}
+
     # --- Meteoroloji (kontrol değişkeni) ----------------------------------
     if due("weather"):
         weather = openmeteo.fetch_weather(config.PROVINCES)
@@ -158,6 +172,9 @@ def main() -> int:
     log.info("Toplanan: %s | kaynaklar: %s", counts, payload["sources"])
 
     if args.dry_run:
+        for r in (payload.get("latest_only") or {}).get("air_province", []):
+            if r["source"]:
+                log.info("Güncel PM10: %s %s (%s istasyon, %s)", r["name"], r["pm10"], r["station_count"], r["measured_at"])
         print(json.dumps({"ts": ts_iso, **payload}, ensure_ascii=False, indent=2)[:4000])
         return 0
 

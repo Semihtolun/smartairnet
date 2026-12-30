@@ -23,7 +23,7 @@ gösteren, aralarındaki ilişkiyi analiz eden bir web sitesi. TÜBİTAK 2209-A
 ## Gizli dosyalar — asla GitHub'a gitmez
 
 - `serviceAccount.json` (proje kökü): Firebase anahtarı. Veritabanına tam yazma yetkisi verir.
-- `web/.env.local`: `FIREBASE_SERVICE_ACCOUNT`, `NEXT_PUBLIC_TOMTOM_KEY`.
+- `web/.env.local`: `FIREBASE_SERVICE_ACCOUNT`, `NEXT_PUBLIC_TOMTOM_KEY`, `WAQI_TOKEN`.
 - Anahtarlar sohbetlere, ekran görüntülerine, log paylaşımlarına girmez.
   TomTom loglarında URL içinde `key=...` geçer; paylaşmadan önce silin.
 - Toplayıcı anahtarları ortam değişkeninden okur (Windows PowerShell):
@@ -31,6 +31,7 @@ gösteren, aralarındaki ilişkiyi analiz eden bir web sitesi. TÜBİTAK 2209-A
   $env:FIREBASE_SERVICE_ACCOUNT = [Convert]::ToBase64String([IO.File]::ReadAllBytes("TAM\YOL\serviceAccount.json"))
   $env:TOMTOM_API_KEY = (Get-Content ..\web\.env.local | Select-String "NEXT_PUBLIC_TOMTOM_KEY").Line.Split("=",2)[1]
   $env:OPENAQ_API_KEY = "..."
+  $env:WAQI_TOKEN = (Get-Content ..\web\.env.local | Select-String "^WAQI_TOKEN").Line.Split("=",2)[1]
   ```
   `ReadAllBytes` için göreli yol (`..\`) kullanmayın; .NET yanlış klasöre çözüyor.
 - cron-job.org'daki GitHub anahtarı (`cron-veri-toplama`) yalnızca cron-job.org'da durur;
@@ -69,6 +70,7 @@ dışarıdan tetikleniyor:
 | Trafik (sayısal) | TomTom Flow Segment Data, 81 il merkezi | 81 il, günde 7 saat: 07, 08, 09, 13, 17, 18, 19 (karar 31). **19 Aralık 2026 18:42 – kota yenilenene kadar (muhtemelen 1 Ocak 2027) veri YOK:** ücretsiz kota bitti, TomTom 403 `InsufficientFunds` döndü. Noktalar şehir içi caddede (Aralık 2026'da 18 il düzeltildi) |
 | Trafik (harita) | TomTom Flow Tiles, tarayıcıdan | Çalışıyor |
 | Meteoroloji | Open-Meteo (model) | Çalışıyor; analizde kontrol değişkeni |
+| Hava kalitesi (güncel, haritada) | WAQI (aqicn.org), Bakanlığın istasyonları | Yalnızca PM10, son 24 saatin ortalaması; 229 istasyon, 68 il (30 Aralık 2026). Analize girmez (karar 32) |
 | Hava kalitesi (ölçüm) | OpenAQ v3 | **Türkiye verisi bir aydan eski** (Kasım 2026) — pratikte boş |
 | Hava kalitesi (model) | Open-Meteo / CAMS | Toplanıyor ama haritada GÖSTERİLMİYOR |
 | Hava kalitesi (resmî) | Bakanlık (sim.csb.gov.tr) | Canlı veri yok. Dilekçe GÖNDERİLMEYECEK (ekip kararı, 23 Aralık 2026). Geçmiş veri sayfadan elle indirilir (karar 18) |
@@ -241,18 +243,29 @@ dışarıdan tetikleniyor:
     - Analizde trafik artık yalnızca bu saatlerde var; 19 Aralık 2026 öncesi saatlikti. Saatlere göre karşılaştırma
       yapılırken iki dönem ayrı tutulmalı. Gece trafiği ölçülmüyor.
     - Saat eklemeden önce `config.py` başındaki kota hesabını güncelleyin.
+32. **Güncel hava değeri WAQI'den gelir** (`collector/sources/waqi.py`, `web/lib/havaKaynagi.ts`; anahtar `WAQI_TOKEN`,
+    GitHub secret'ı da aynı adda). İstasyonlar Bakanlığın Ulusal Hava Kalitesi İzleme Ağı'dır; başka ağlar süzülür.
+    - Değer o anki ölçüm DEĞİL, son 24 saatin PM10 ortalamasıdır (30 Aralık 2026'da 13 İBB istasyonuyla karşılaştırıldı:
+      12'sinde fark < 2 µg/m³; saatlik değerle uyuşmuyor). Kayıtlar `avg: "24h"` taşır; sitedeki "24 saatlik" yazılarını kaldırmayın.
+    - WAQI ABD EPA indeksi verir, µg/m³'e geri çevrilir. Gazlar çevrilmez (ppb; sıcaklık ve basınç varsaymak gerekir).
+      Diğer kirleticileri ham indeksiyle µg/m³ gibi göstermeyin.
+    - Yalnızca `snapshots/latest`e yazılır (`latest_only`), geçmiş kaydına ve analize GİRMEZ: şartlar arşiv dağıtımını
+      yasaklıyor, WAQI'ye de böyle bildirildi. Bu yüzden hava için "Son 24 saat" çubuğu ve PM10 zaman grafiği yok.
+    - WAQI'ye ve kaynak ağa atıf zorunlu (`HavaKaynagi`). Veri satılamaz, ücretli hizmette kullanılamaz.
+    - 6 saatten eski değer alınmaz; o il "veri yok" görünür. Kahramanmaraş, Van ve Batman'da WAQI'de istasyon yok.
+
 ## Sıradaki işler
 
 1. ~~Bakanlık Excel'lerini içe aktarma betiği~~ — `analysis/bakanlik.py` (karar 18). Kalan: birkaç
    ilin istasyonlarını en az bir aylık dönem için indirmek
    (sim.csb.gov.tr/STN/STN_Report/StationDataDownloadNew).
-2. ~~Bakanlığa veri erişim dilekçesi~~ — gönderilmeyecek (23 Aralık 2026). Haritada canlı hava ölçümü yok;
-   bütün iller "veri yok" kalır (karar 1). Denenip bırakılanlar (ekip kararı, 24 Aralık 2026):
+2. ~~Bakanlığa veri erişim dilekçesi~~ — gönderilmeyecek (23 Aralık 2026). Güncel hava değeri
+   WAQI'den geliyor (karar 32). Denenip bırakılanlar (ekip kararı, 24 Aralık 2026):
    - İBB Açık Veri (İstanbul, 27 istasyon, açık lisans): yerelde çalıştı, GitHub Actions'tan boş döndü
      (neden doğrulanmadı); ekip kaldırılmasını istedi. Kod `git show e814b78` geçmişinde duruyor.
-   - WAQI (aqicn.org): değerleri µg/m³ değil ABD AQI indeksi olarak veriyor, yayından önce WAQI'ye haber vermek gerekiyor.
+   Site yayına girince adresi WAQI'ye bildirilecek (bildirimde söz verildi).
 3. ~~GitHub Actions secrets~~ — tanımlı (`FIREBASE_SERVICE_ACCOUNT`, `NEXT_PUBLIC_TOMTOM_KEY`,
-   `OPENAQ_API_KEY`); Aralık 2026'dan beri tetikleme 15 dakikada bir, toplama saatte bir.
+   `OPENAQ_API_KEY`; `WAQI_TOKEN` eklenmeli, yoksa hava haritası boş kalır); Aralık 2026'dan beri tetikleme 15 dakikada bir, toplama saatte bir.
 4. Vercel'e yayın (Root Directory: `web`). Yerel `npm run build` 18 Aralık 2026'da `main` + erişilebilirlik ve il kartı değişiklikleriyle başarıyla geçti (tip kontrolü dahil).
 5. ~~`web/lib/aqi.ts` eşik değerleri~~ — ulusal tabloyla doğrulandı (Kasım 2026); PM2.5 indekse katılmaz, CO eklendi.
 6. ~~İl zaman serisi sayfası~~ — `/il/[plate]` yapıldı (yalnızca ölçüm; trafik ve PM10 ayrı grafiklerde, çift eksen yok).

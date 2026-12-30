@@ -43,6 +43,8 @@ import { haritaSorgusu, ilOku, katmanOku } from "@/lib/haritaAdresi";
 import { karisimCumlesi, KARISIM, karisimKoyulugu, karisimLevel, OLCEK_UCLARI } from "@/lib/karisim";
 import { saatAdi, saatCumlede, saatYaz, useSon24, type Son24Saat } from "@/lib/son24";
 import Terim from "@/components/Terim";
+import HavaKaynagi from "@/components/HavaKaynagi";
+import { gunlukOrtalama } from "@/lib/havaKaynagi";
 
 type Layer = Katman;
 type Province = { plate: number; name: string; lat: number; lon: number };
@@ -119,7 +121,7 @@ function airTooltip(name: string, rec: any, plate: number): string {
     ${statusBadge(dom.category.status, dom.category.label)}
     <div class="sa-tip-value">${Math.round(dom.value)}<span>µg/m³ ${POLLUTANT_LABELS[dom.pollutant]}</span></div>
     <div class="sa-tip-rows">${pollutantRows(rec)}</div>
-    <div class="sa-tip-source">${rec.station_count} resmî istasyonun medyanı</div>
+    <div class="sa-tip-source">${rec.station_count} resmî istasyonun medyanı${gunlukOrtalama(rec) ? ", son 24 saatin ortalaması" : ""}</div>
     <div class="sa-tip-note">${dom.category.advice}</div>
     ${IPUCU}
   </div>`;
@@ -138,7 +140,7 @@ function stationTooltip(s: any): string {
     ${statusBadge(dom.category.status, dom.category.label)}
     <div class="sa-tip-value">${Math.round(dom.value)}<span>µg/m³ ${POLLUTANT_LABELS[dom.pollutant]}</span></div>
     <div class="sa-tip-rows">${pollutantRows(s)}</div>
-    <div class="sa-tip-source">Ölçüm: ${trTime(s.measured_at)}${s.provider ? `, ${esc(s.provider)}` : ""}</div>
+    <div class="sa-tip-source">${gunlukOrtalama(s) ? "Son 24 saatin ortalaması, " : "Ölçüm: "}${trTime(s.measured_at)}${s.provider ? `, ${esc(s.provider)}` : ""}</div>
   </div>`;
 }
 
@@ -451,7 +453,11 @@ export default function MapView({ snapshot }: { snapshot: any }) {
 
   // --- "Son 24 saat": geçmiş saat seçiliyse harita, liste ve başlık ondan beslenir
   const zaman = useSon24();
-  const cubukVar = layer !== "air" || airRanked.length >= GECMIS_HAVA_EN_AZ_IL;
+  // WAQI değerlerinin geçmişi saklanmaz (karar 32): çubuk boş kalırdı
+  const gecmisiOlanHava = Array.from(airByPlate.values()).filter(
+    (r: any) => r.source === "station" && !gunlukOrtalama(r)
+  ).length;
+  const cubukVar = layer !== "air" || gecmisiOlanHava >= GECMIS_HAVA_EN_AZ_IL;
   const gecmisSaat = cubukVar && zaman.acik && zaman.secim !== null ? zaman.saatler[zaman.secim] : null;
   const gecmisAd = gecmisSaat ? saatAdi(gecmisSaat.ts) : null;
   const gecmisAlan = gecmisSaat?.[layer === "air" ? "pm10" : layer === "traffic" ? "trafik" : "karisim"];
@@ -498,6 +504,12 @@ export default function MapView({ snapshot }: { snapshot: any }) {
   const katmanZamani: string | undefined =
     snapshot?.updated?.[layer === "air" ? "air" : layer === "traffic" ? "traffic" : "weather"] ?? snapshot?.ts;
   const updatedMinutes = katmanZamani ? (Date.now() - new Date(katmanZamani).getTime()) / 60000 : null;
+  // İstasyon değerleri kaynağa birkaç saat gecikmeyle gelir: hava katmanında
+  // toplama zamanı değil, en son ölçümün zamanı yazılır.
+  const sonHavaOlcumu = ((snapshot as any)?.air_province ?? []).reduce(
+    (son: string | null, r: any) => (r.measured_at && (!son || r.measured_at > son) ? r.measured_at : son),
+    null
+  ) as string | null;
   const isFresh = updatedMinutes != null && updatedMinutes < TAZE_DAKIKA;
 
   // --- Paylaşılabilir adres: /harita?il=34&katman=trafik -------------------
@@ -1007,7 +1019,7 @@ export default function MapView({ snapshot }: { snapshot: any }) {
     setLayer(l);
     setShowAll(false);
     zaman.sec(zaman.secim); // oynuyorsa durur, seçili saat kalır
-    if (l === "air" && airRanked.length < GECMIS_HAVA_EN_AZ_IL) zaman.kapat();
+    if (l === "air" && gecmisiOlanHava < GECMIS_HAVA_EN_AZ_IL) zaman.kapat();
   };
 
   const visible = showAll ? ranked : ranked.slice(0, LIST_PREVIEW);
@@ -1093,7 +1105,9 @@ export default function MapView({ snapshot }: { snapshot: any }) {
                   Şimdiye dön
                 </button>
               </span>
-            ) : katmanZamani
+            ) : layer === "air" && sonHavaOlcumu
+              ? `Son ölçüm ${trTime(sonHavaOlcumu)}, son 24 saatin ortalaması${isFresh ? "" : `; veri ${TAZE_DAKIKA} dakikadır yenilenmedi`}`
+              : katmanZamani
               ? `Son güncelleme ${trTime(katmanZamani)}${isFresh ? "" : `, veri ${TAZE_DAKIKA} dakikadan eski`}`
               : "Güncelleme zamanı bilinmiyor"}
           </p>
@@ -1144,8 +1158,7 @@ export default function MapView({ snapshot }: { snapshot: any }) {
         ) : layer === "air" ? (
           <div className="panel-empty">
             <p>
-              Türkiye'nin resmî istasyon ölçümleri şu an hiçbir açık kaynakta güncel olarak
-              yayınlanmıyor. Geçmiş yılların doğrulanmış ölçümleri analizde kullanılıyor.
+              Resmî istasyonların güncel ölçümleri şu an alınamıyor. Bir sonraki turda yeniden denenecek.
             </p>
             <div className="panel-actions">
               <button className="button" onClick={() => setLayer("traffic")}>Trafik haritasını aç</button>
@@ -1165,8 +1178,9 @@ export default function MapView({ snapshot }: { snapshot: any }) {
         <p className="panel-foot">
           {layer === "air" ? (
             <>
-              Her il için o ildeki resmî istasyonların <Terim k="medyan">medyanı</Terim>. Kategori, ulusal Hava
-              Kalitesi İndeksi'ne göre en kötü kirleticiden belirlenir.
+              Her il için o ildeki resmî istasyonların son 24 saatlik PM10 ortalamalarının{" "}
+              <Terim k="medyan">medyanı</Terim>. Kategori, ulusal Hava Kalitesi İndeksi'nin PM10 sınırlarına göredir.
+              Kaynak: <HavaKaynagi />.
             </>
           ) : layer === "traffic" ? (
             <>
@@ -1359,7 +1373,7 @@ function Legend({
           </div>
         ))}
       </div>
-      <p className="legend-not">{layer === "air" ? "Renk, istasyonların medyanını gösterir" : RENK_NOTU}</p>
+      <p className="legend-not">{layer === "air" ? "Renk, istasyonların medyanını gösterir (PM10, 24 saatlik)" : RENK_NOTU}</p>
       <div className="legend-keys">
         <span>
           <span className="legend-ring" />

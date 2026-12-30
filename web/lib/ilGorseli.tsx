@@ -8,6 +8,7 @@ import provinces from "@/data/provinces.json";
 import { dominantPollutant, trafficLevel } from "@/lib/aqi";
 import { fmt, ruzgarAdi, windFrom } from "@/lib/bicim";
 import type { Snapshot } from "@/lib/firebase";
+import { gunlukOrtalama } from "@/lib/havaKaynagi";
 import { ilYolu } from "@/lib/ilSiniri";
 import { KARISIM, karisimLevel, KOYULUK } from "@/lib/karisim";
 import { AIR_RAMP, METEO_DOT, STATUS, TRAFFIC_RAMP, type StatusKey } from "@/lib/palette";
@@ -171,15 +172,21 @@ function ozetle(plate: number, snapshot: Snapshot): Ozet | null {
   }
   if (dom) {
     satirlar.push({
-      ad: "Hava kalitesi",
+      ad: gunlukOrtalama(hava) ? "Hava kalitesi, 24 saatlik" : "Hava kalitesi",
       deger: fmt(dom.value, 0),
       birim: "mikrogram/m³",
       durum: `${dom.category.label}, ${KIRLETICI[dom.pollutant] ?? dom.pollutant}`,
       renk: AIR_RAMP.light[dom.category.level],
       status: dom.category.status,
     });
-    zamanlar.push(["hava", s.updated?.air ?? s.ts]);
-    kaynaklar.push("Hava kalitesi: ildeki resmî istasyonların medyanı (OpenAQ).");
+    zamanlar.push(["hava", hava.measured_at ?? s.updated?.air ?? s.ts]);
+    // Zorunlu atıf (karar 32): ağ ve WAQI
+    // Tek satıra sığmalı: yatay görselde fazladan satır üstteki tarihe biniyor
+    kaynaklar.push(
+      gunlukOrtalama(hava)
+        ? "Hava: Ulusal Hava Kalitesi İzleme Ağı, WAQI (waqi.info), il medyanı."
+        : "Hava kalitesi: ildeki resmî istasyonların medyanı."
+    );
   }
   if (!satirlar.length) return null;
 

@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import HavaKaynagi from "@/components/HavaKaynagi";
+import { WAQI } from "@/lib/havaKaynagi";
 
 export const metadata: Metadata = {
   title: "Veri ve yöntem — SmartAirNet",
@@ -30,19 +32,19 @@ export default function About() {
             <tr>
               <td>Trafik yoğunluğu</td>
               <td>
-                TomTom Traffic API. 81 il merkezinde şehir içinden geçen bir ana cadde, saatte
-                bir.
+                TomTom Traffic API. 81 il merkezinde şehir içinden geçen bir ana cadde, günde
+                yedi kez: 07, 08, 09, 13, 17, 18 ve 19 saatlerinde.
               </td>
               <td><span className="state ok">Güncel</span></td>
             </tr>
             <tr>
               <td>Hava kalitesi, güncel</td>
               <td>
-                Çevre, Şehircilik ve İklim Değişikliği Bakanlığı Ulusal Hava Kalitesi İzleme Ağı.
-                Canlı ölçümler açık bir veri servisiyle yayınlanmıyor; haritada canlı hava değeri
-                gösterilmiyor.
+                Çevre, Şehircilik ve İklim Değişikliği Bakanlığı{" "}
+                <HavaKaynagi />. Yalnızca PM10, son 24 saatin ortalaması; saatte bir yenilenir,
+                ölçümler birkaç saat gecikmeyle gelir.
               </td>
-              <td><span className="state">Canlı yok</span></td>
+              <td><span className="state ok">Güncel</span></td>
             </tr>
             <tr>
               <td>Hava kalitesi, geçmiş</td>
@@ -64,9 +66,15 @@ export default function About() {
         <p>
           <strong>Hava kalitesi.</strong> Her il için o ildeki resmî izleme istasyonlarının
           medyanı alınır; tek bir arızalı istasyon ilin değerini bozmasın diye ortalama yerine medyan
-          kullanılır. Kategori, ulusal Hava Kalitesi İndeksi'nin kesme noktalarına göre en kötü
-          durumdaki kirleticiden belirlenir (PM10, NO₂, SO₂, O₃, CO). Güncel ölçümü olmayan iller
-          boş halka olarak gösterilir; boşluk model tahminiyle doldurulmaz.
+          kullanılır. Gösterilen değer o anki ölçüm değil, son 24 saatin PM10 ortalamasıdır; kategori
+          ulusal Hava Kalitesi İndeksi'nin PM10 sınırlarından belirlenir. Son altı saatte değer
+          gelmeyen iller boş halka olarak gösterilir; boşluk model tahminiyle doldurulmaz.
+        </p>
+        <p>
+          WAQI değerleri ABD indeksi olarak yayınlar; burada µg/m³'e geri çevrilir. Çevirdiğimiz
+          değerleri 30 Aralık 2026'da İstanbul'daki 13 istasyonun İBB ölçümleriyle karşılaştırdık:
+          12'sinde fark 2 µg/m³'ten azdı. Bu değerler yalnızca haritada gösterilir; geçmişi
+          saklanmaz ve analize girmez.
         </p>
         <p>
           <strong>Trafik.</strong> İl merkezindeki ölçüm noktasında anlık hızın, yolun serbest akış
@@ -121,7 +129,8 @@ export default function About() {
         <h2>Atıf</h2>
         <p>
           Hava kalitesi: T.C. Çevre, Şehircilik ve İklim Değişikliği Bakanlığı; European Environment
-          Agency. Trafik: TomTom. Meteoroloji: Open-Meteo.
+          Agency; güncel değerler <a href={WAQI.adres} target="_blank" rel="noopener noreferrer">{WAQI.ad}</a>{" "}
+          aracılığıyla. Trafik: TomTom. Meteoroloji: Open-Meteo.
           Harita: OpenFreeMap, © OpenStreetMap katkıcıları; ülke ve il sınırları: Natural Earth.
         </p>
       </div>

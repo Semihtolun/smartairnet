@@ -224,7 +224,8 @@ export default function HistoryCharts({ plate, name }: { plate: number; name: st
               </ResponsiveContainer>
             ) : (
               <div className="chart-empty">
-                Bu aralıkta resmî istasyon ölçümü yok. Model tahmini bilerek gösterilmiyor.
+                PM10'un zaman grafiği yok: güncel resmî ölçümlerin yalnızca son değeri gösterilir, geçmişi
+                saklanmaz. Model tahmini bilerek gösterilmiyor.
               </div>
             )}
           </section>

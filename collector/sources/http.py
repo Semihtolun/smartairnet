@@ -1,6 +1,7 @@
 """Ortak HTTP yardımcısı: yeniden deneme, zaman aşımı, kibar User-Agent."""
 
 import logging
+import re
 import time
 
 import requests
@@ -8,6 +9,11 @@ import requests
 from config import HTTP_RETRIES, HTTP_TIMEOUT, USER_AGENT
 
 log = logging.getLogger(__name__)
+
+def _hide_keys(text) -> str:
+    """Hata metnindeki adreste geçen anahtarı gizler (key=..., token=...)."""
+    return re.sub(r"((?:key|token)=)[^&\s'\")]+", r"\1***", str(text))
+
 
 class AuthError(Exception):
     """API anahtarı reddedildi (401/403)."""
@@ -39,7 +45,7 @@ def get_json(url: str, params: dict | None = None) -> dict | None:
         except AuthError:
             raise
         except Exception as exc:  # noqa: BLE001 - kasıtlı geniş yakalama
-            log.warning("İstek başarısız (%s/%s) %s: %s", attempt, HTTP_RETRIES, url, exc)
+            log.warning("İstek başarısız (%s/%s) %s: %s", attempt, HTTP_RETRIES, url, _hide_keys(exc))
             if attempt < HTTP_RETRIES:
                 time.sleep(2 ** attempt)
     log.error("Kaynak alınamadı, bu tur atlanıyor: %s", url)

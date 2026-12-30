@@ -124,11 +124,13 @@ def write_snapshot(ts_iso: str, payload: dict) -> None:
     db = get_db()
     payload = dict(payload)
     collected = payload.pop("collected", None)
+    # Yalnızca `latest`e yazılacak alanlar (WAQI: arşivlenmez, analize girmez)
+    latest_only = payload.pop("latest_only", None) or {}
     doc = {"ts": ts_iso, **payload}
     latest_ref = db.collection(COLLECTION_SNAPSHOTS).document(DOC_LATEST)
     prev = latest_ref.get()
     latest = merge_latest(prev.to_dict() if prev.exists else {}, ts_iso,
-                          {**payload, "collected": collected or []})
+                          {**payload, **latest_only, "collected": collected or []})
 
     size_kb = len(json.dumps(latest, default=str).encode()) / 1024
     log.info("latest boyutu: %.1f KB (Firestore sınırı 1024 KB)", size_kb)
