@@ -7,7 +7,7 @@ import { AIR_RAMP, STATUS, TRAFFIC_RAMP, type StatusKey } from "@/lib/palette";
 import { IconRoad, IconThermo, IconWind, WindArrow } from "@/components/Icons";
 import Terim from "@/components/Terim";
 import HavaKaynagi from "@/components/HavaKaynagi";
-import { gunlukOrtalama } from "@/lib/havaKaynagi";
+import { gunlukOrtalama, olcumSuresi } from "@/lib/havaKaynagi";
 import VeriZamani from "@/components/VeriZamani";
 
 /**
@@ -130,7 +130,7 @@ export default function IlOzeti({ plate, name, snapshot }: { plate: number; name
           birim={dom && `µg/m³ ${POLLUTANT_LABELS[dom.pollutant]}`}
           renk={dom ? rampa(AIR_RAMP, dom.category.level) : undefined}
           status={dom?.category.status}
-          alt={dom ? `${dom.category.label}${gunlukOrtalama(rec) ? ", 24 saatlik" : ""}` : "Ölçüm yok"}
+          alt={dom ? `${dom.category.label}${gunlukOrtalama(rec) ? `, ${olcumSuresi(rec, dom.pollutant)}` : ""}` : "Ölçüm yok"}
         />
         <Kutu
           ad="Karışım yüksekliği"
@@ -171,7 +171,7 @@ export default function IlOzeti({ plate, name, snapshot }: { plate: number; name
         {dom && (
           <>
             {" "}Hava, ildeki {rec.station_count} resmî istasyonun{" "}
-            {gunlukOrtalama(rec) && "son 24 saatlik ortalamalarının "}medyanıdır. Kaynak: <HavaKaynagi />.
+            medyanıdır{gunlukOrtalama(rec) && " (PM10 son 24 saatin ortalaması, NO₂ saatlik)"}. Kaynak: <HavaKaynagi />.
           </>
         )}
       </p>

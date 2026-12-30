@@ -44,7 +44,7 @@ import { karisimCumlesi, KARISIM, karisimKoyulugu, karisimLevel, OLCEK_UCLARI } 
 import { saatAdi, saatCumlede, saatYaz, useSon24, type Son24Saat } from "@/lib/son24";
 import Terim from "@/components/Terim";
 import HavaKaynagi from "@/components/HavaKaynagi";
-import { gunlukOrtalama } from "@/lib/havaKaynagi";
+import { gunlukOrtalama, olcumSuresi } from "@/lib/havaKaynagi";
 
 type Layer = Katman;
 type Province = { plate: number; name: string; lat: number; lon: number };
@@ -101,7 +101,7 @@ function pollutantRows(rec: any): string {
     .filter((k) => rec[k] != null)
     .map(
       (k) =>
-        `<div class="sa-tip-row"><span>${POLLUTANT_LABELS[k]}</span><b>${Number(rec[k]).toFixed(1)}</b></div>`
+        `<div class="sa-tip-row"><span>${POLLUTANT_LABELS[k]}${olcumSuresi(rec, k) && ` (${olcumSuresi(rec, k)})`}</span><b>${Number(rec[k]).toFixed(1)}</b></div>`
     )
     .join("");
 }
@@ -121,7 +121,7 @@ function airTooltip(name: string, rec: any, plate: number): string {
     ${statusBadge(dom.category.status, dom.category.label)}
     <div class="sa-tip-value">${Math.round(dom.value)}<span>µg/m³ ${POLLUTANT_LABELS[dom.pollutant]}</span></div>
     <div class="sa-tip-rows">${pollutantRows(rec)}</div>
-    <div class="sa-tip-source">${rec.station_count} resmî istasyonun medyanı${gunlukOrtalama(rec) ? ", son 24 saatin ortalaması" : ""}</div>
+    <div class="sa-tip-source">${rec.station_count} resmî istasyonun medyanı</div>
     <div class="sa-tip-note">${dom.category.advice}</div>
     ${IPUCU}
   </div>`;
@@ -140,7 +140,7 @@ function stationTooltip(s: any): string {
     ${statusBadge(dom.category.status, dom.category.label)}
     <div class="sa-tip-value">${Math.round(dom.value)}<span>µg/m³ ${POLLUTANT_LABELS[dom.pollutant]}</span></div>
     <div class="sa-tip-rows">${pollutantRows(s)}</div>
-    <div class="sa-tip-source">${gunlukOrtalama(s) ? "Son 24 saatin ortalaması, " : "Ölçüm: "}${trTime(s.measured_at)}${s.provider ? `, ${esc(s.provider)}` : ""}</div>
+    <div class="sa-tip-source">Ölçüm: ${trTime(s.measured_at)}${s.provider ? `, ${esc(s.provider)}` : ""}</div>
   </div>`;
 }
 
@@ -1113,7 +1113,7 @@ export default function MapView({ snapshot }: { snapshot: any }) {
                 </button>
               </span>
             ) : layer === "air" && sonHavaOlcumu
-              ? `Son ölçüm ${trTime(sonHavaOlcumu)}, son 24 saatin ortalaması${isFresh ? "" : `; veri ${TAZE_DAKIKA} dakikadır yenilenmedi`}`
+              ? `Son ölçüm ${trTime(sonHavaOlcumu)}${isFresh ? "" : `, veri ${TAZE_DAKIKA} dakikadır yenilenmedi`}`
               : katmanZamani
               ? `Son güncelleme ${trTime(katmanZamani)}${isFresh ? "" : `, veri ${TAZE_DAKIKA} dakikadan eski`}`
               : "Güncelleme zamanı bilinmiyor"}
@@ -1185,8 +1185,8 @@ export default function MapView({ snapshot }: { snapshot: any }) {
         <p className="panel-foot">
           {layer === "air" ? (
             <>
-              Her il için o ildeki resmî istasyonların son 24 saatlik PM10 ortalamalarının{" "}
-              <Terim k="medyan">medyanı</Terim>. Kategori, ulusal Hava Kalitesi İndeksi'nin PM10 sınırlarına göredir.
+              Her il için o ildeki resmî istasyonların <Terim k="medyan">medyanı</Terim>. PM10 son 24 saatin
+              ortalaması, NO₂ saatlik değerdir. Kategori, ulusal Hava Kalitesi İndeksi'ne göre ikisinden kötü olanıdır.
               Kaynak: <HavaKaynagi />.
             </>
           ) : layer === "traffic" ? (
@@ -1380,7 +1380,7 @@ function Legend({
           </div>
         ))}
       </div>
-      <p className="legend-not">{layer === "air" ? "Renk, istasyonların medyanını gösterir (PM10, 24 saatlik)" : RENK_NOTU}</p>
+      <p className="legend-not">{layer === "air" ? "Renk, istasyonların medyanını gösterir (PM10 24 saatlik, NO₂ saatlik)" : RENK_NOTU}</p>
       <div className="legend-keys">
         <span>
           <span className="legend-ring" />

@@ -111,7 +111,7 @@ def build_snapshot(now: datetime, force: bool = False, last: dict | None = None)
             log.info("İl özeti: %s il istasyon ölçümüyle, %s ilde güncel ölçüm yok",
                      n_station, 81 - n_station)
 
-        # Sitede gösterilen güncel resmî PM10 (WAQI). Son 24 saatin ortalamasıdır,
+        # Sitede gösterilen güncel resmî PM10 (24 saatlik ortalama) ve NO₂ (WAQI);
         # arşivi de dağıtılamaz: yalnızca `latest`e yazılır, geçmişe ve analize girmez.
         live = waqi.fetch_latest()
         if live:
@@ -174,7 +174,7 @@ def main() -> int:
     if args.dry_run:
         for r in (payload.get("latest_only") or {}).get("air_province", []):
             if r["source"]:
-                log.info("Güncel PM10: %s %s (%s istasyon, %s)", r["name"], r["pm10"], r["station_count"], r["measured_at"])
+                log.info("Güncel hava: %s PM10 %s NO2 %s (%s istasyon, %s)", r["name"], r["pm10"], r["nitrogen_dioxide"], r["station_count"], r["measured_at"])
         print(json.dumps({"ts": ts_iso, **payload}, ensure_ascii=False, indent=2)[:4000])
         return 0
 

@@ -70,7 +70,7 @@ dışarıdan tetikleniyor:
 | Trafik (sayısal) | TomTom Flow Segment Data, 81 il merkezi | 81 il, günde 7 saat: 07, 08, 09, 13, 17, 18, 19 (karar 31). **19 Aralık 2026 18:42 – kota yenilenene kadar (muhtemelen 1 Ocak 2027) veri YOK:** ücretsiz kota bitti, TomTom 403 `InsufficientFunds` döndü. Noktalar şehir içi caddede (Aralık 2026'da 18 il düzeltildi) |
 | Trafik (harita) | TomTom Flow Tiles, tarayıcıdan | Çalışıyor |
 | Meteoroloji | Open-Meteo (model) | Çalışıyor; analizde kontrol değişkeni |
-| Hava kalitesi (güncel, haritada) | WAQI (aqicn.org), Bakanlığın istasyonları | Yalnızca PM10, son 24 saatin ortalaması; 229 istasyon, 68 il (30 Aralık 2026). Analize girmez (karar 32) |
+| Hava kalitesi (güncel, haritada) | WAQI (aqicn.org), Bakanlığın istasyonları | PM10 (son 24 saatin ortalaması) 68 il, NO₂ (saatlik) 65 il; 231 istasyon (30 Aralık 2026). Analize girmez (karar 32) |
 | Hava kalitesi (ölçüm) | OpenAQ v3 | **Türkiye verisi bir aydan eski** (Kasım 2026) — pratikte boş |
 | Hava kalitesi (model) | Open-Meteo / CAMS | Toplanıyor ama haritada GÖSTERİLMİYOR |
 | Hava kalitesi (resmî) | Bakanlık (sim.csb.gov.tr) | Canlı veri yok. Dilekçe GÖNDERİLMEYECEK (ekip kararı, 23 Aralık 2026). Geçmiş veri sayfadan elle indirilir (karar 18) |
@@ -245,14 +245,18 @@ dışarıdan tetikleniyor:
     - Saat eklemeden önce `config.py` başındaki kota hesabını güncelleyin.
 32. **Güncel hava değeri WAQI'den gelir** (`collector/sources/waqi.py`, `web/lib/havaKaynagi.ts`; anahtar `WAQI_TOKEN`,
     GitHub secret'ı da aynı adda). İstasyonlar Bakanlığın Ulusal Hava Kalitesi İzleme Ağı'dır; başka ağlar süzülür.
-    - Değer o anki ölçüm DEĞİL, son 24 saatin PM10 ortalamasıdır (30 Aralık 2026'da 13 İBB istasyonuyla karşılaştırıldı:
-      12'sinde fark < 2 µg/m³; saatlik değerle uyuşmuyor). Kayıtlar `avg: "24h"` taşır; sitedeki "24 saatlik" yazılarını kaldırmayın.
-    - WAQI ABD EPA indeksi verir, µg/m³'e geri çevrilir. Gazlar çevrilmez (ppb; sıcaklık ve basınç varsaymak gerekir).
-      Diğer kirleticileri ham indeksiyle µg/m³ gibi göstermeyin.
+    - PM10 o anki ölçüm DEĞİL, son 24 saatin ortalamasıdır (30 Aralık 2026'da 13 İBB istasyonuyla karşılaştırıldı:
+      12'sinde fark < 2 µg/m³; saatlik değerle uyuşmuyor). NO₂ ise SAATLİKTİR. Kayıtlardaki `avg: "24h"` yalnızca PM10 içindir;
+      sitedeki "24 saatlik" / "saatlik" yazılarını (`olcumSuresi`) kaldırmayın.
+    - WAQI ABD EPA indeksi verir, µg/m³'e geri çevrilir. NO₂'de 1 ppb = 2,05 µg/m³ (WAQI'nin kullandığı 0 °C katsayısı):
+      26 değerin 25'inde fark ≤ 2 µg/m³. Bunu "doğrusu 1,91" diye değiştirmeyin, değerler %7 düşük çıkar.
+      Ankara Törekent'te Bakanlık Excel'iyle de tuttu (30 Aralık 2026 17:00: NO₂ 79,1 / 79,6; PM10 13,0 / 13,0).
+    - SO₂, O₃, CO alınmaz: SO₂ yalnızca çok düşük değerlerde denendi, öbürleri denenmedi. Eklemeden önce aynı
+      karşılaştırmayı yapın; ham indeksi µg/m³ gibi göstermeyin.
     - Yalnızca `snapshots/latest`e yazılır (`latest_only`), geçmiş kaydına ve analize GİRMEZ: şartlar arşiv dağıtımını
       yasaklıyor, WAQI'ye de böyle bildirildi. Bu yüzden hava için "Son 24 saat" çubuğu ve PM10 zaman grafiği yok.
     - WAQI'ye ve kaynak ağa atıf zorunlu (`HavaKaynagi`). Veri satılamaz, ücretli hizmette kullanılamaz.
-    - 12 saatten eski değer alınmaz (WAQI bazen 6 saate yakın yenilenmiyor; sınırı kısaltırsanız harita boşalır); o il "veri yok" görünür. Kahramanmaraş, Van ve Batman'da WAQI'de istasyon yok.
+    - 12 saatten eski değer alınmaz, NO₂'de sınır 6 saat (WAQI bazen 6 saate yakın yenilenmiyor; sınırı kısaltırsanız harita boşalır); o il "veri yok" görünür. Kahramanmaraş, Van ve Batman'da WAQI'de istasyon yok.
 
 ## Sıradaki işler
 

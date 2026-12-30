@@ -1,15 +1,21 @@
-"""Resmî istasyonların güncel PM10 değeri — WAQI (aqicn.org) üzerinden.
+"""Resmî istasyonların güncel PM10 ve NO₂ değeri — WAQI (aqicn.org) üzerinden.
 
 Kaynak ağ: Bakanlığın Ulusal Hava Kalitesi İzleme Ağı; WAQI yeniden yayınlar.
 
-WAQI µg/m³ değil ABD EPA indeksi verir; burada geri çevrilir. Değer O ANKİ
+WAQI µg/m³ değil ABD EPA indeksi verir; burada geri çevrilir. PM10 O ANKİ
 ölçüm DEĞİL, son 24 saatin ortalamasıdır. 30 Aralık 2026'da İstanbul'da İBB'nin
 gerçek ölçümüyle karşılaştırıldı: 13 istasyonun 12'sinde fark 24 saatlik
 ortalamaya göre 2 µg/m³'ten az, saatlik değere göre ortanca 13 µg/m³. Bu yüzden
 her kayıt `avg: "24h"` taşır ve sitede böyle yazılır; analize girmez.
 
-Yalnızca PM10: gazlarda EPA indeksi ppb/ppm ile hesaplanır, çevirmek sıcaklık ve
-basınç varsaymayı gerektirir.
+NO₂ ise saatlik değerdir. İndeks ppb ile hesaplanır; WAQI ppb'ye 0 °C'deki
+katsayıyla (2,05 µg/m³) geçiyor. Bu katsayıyla 13 İBB istasyonunda iki ayrı saatte
+26 değerin 25'inde fark 2 µg/m³'ten az; 20 °C katsayısıyla (1,91) hep %7 düşük.
+Ankara Törekent'te Bakanlığın Excel'iyle de tuttu (30 Aralık 2026 17:00: NO₂ 79,1 / 79,6;
+PM10 24 saatlik ortalama 13,0 / 13,0).
+
+Öteki gazlar alınmaz: SO₂ yalnızca çok düşük değerlerde denendi, O₃ ve CO denenmedi.
+`avg: "24h"` yalnızca PM10 içindir; sitedeki yazılar lib/havaKaynagi.ts'ten gelir.
 
 Kullanım şartları (aqicn.org/api): WAQI'ye ve kaynak ağa atıf zorunlu; veri
 arşiv olarak yeniden dağıtılamaz. Bu yüzden yalnızca `snapshots/latest`e yazılır
@@ -36,6 +42,8 @@ WORKERS = 10
 # 30 Aralık 2026 akşamı 5 saat 40 dakikayı geçti. Sınır 6 saat olsaydı harita bir anda
 # boşalırdı. Değer 24 saatlik ortalama olduğundan 12 saat makul.
 MAX_AGE_HOURS = 12
+# NO₂ saatlik değerdir, daha çabuk eskir
+NO2_MAX_AGE_HOURS = 6
 NAME_TOLERANCE_KM = 15
 
 # EPA PM10 kesme noktaları: (µg/m³ alt, üst, indeks alt, üst)
@@ -44,18 +52,35 @@ PM10_BREAKPOINTS = [
     (255, 354, 151, 200), (355, 424, 201, 300), (425, 604, 301, 500),
 ]
 
+# EPA NO₂ kesme noktaları: (ppb alt, üst, indeks alt, üst)
+NO2_BREAKPOINTS = [
+    (0, 53, 0, 50), (54, 100, 51, 100), (101, 360, 101, 150),
+    (361, 649, 151, 200), (650, 1249, 201, 300), (1250, 2049, 301, 500),
+]
+NO2_UG_PER_PPB = 2.05
+
 # Sadeleştirilmiş sınırlar yüzünden komşu ile düşen istasyonlar
 PLATE_FIX = {"tuzla": 34}
 
 
-def pm10_from_index(index) -> float | None:
-    """EPA indeksi → µg/m³. Tablonun dışındaki (0–500) değer arızadır: None."""
+def _from_index(index, breakpoints: list) -> float | None:
+    """EPA indeksi → derişim. Tablonun dışındaki (0–500) değer arızadır: None."""
     if not isinstance(index, (int, float)) or not 0 <= index <= 500:
         return None
-    for c_lo, c_hi, i_lo, i_hi in PM10_BREAKPOINTS:
+    for c_lo, c_hi, i_lo, i_hi in breakpoints:
         if index <= i_hi:
-            return round((max(index, i_lo) - i_lo) / (i_hi - i_lo) * (c_hi - c_lo) + c_lo, 1)
+            return (max(index, i_lo) - i_lo) / (i_hi - i_lo) * (c_hi - c_lo) + c_lo
     return None
+
+
+def pm10_from_index(index) -> float | None:
+    v = _from_index(index, PM10_BREAKPOINTS)
+    return None if v is None else round(v, 1)
+
+
+def no2_from_index(index) -> float | None:
+    v = _from_index(index, NO2_BREAKPOINTS)
+    return None if v is None else round(v * NO2_UG_PER_PPB, 1)
 
 
 def _rings(g) -> list:
@@ -104,13 +129,17 @@ def _record(station: dict, borders: dict[int, list], now: datetime) -> dict | No
                for a in d.get("attributions") or []):
         return None
     name = re.sub(r",?\s*(Turkey|Türkiye)\s*$", "", station["station"]["name"]).strip()
-    pm10 = pm10_from_index(((d.get("iaqi") or {}).get("pm10") or {}).get("v"))
+    index = lambda k: ((d.get("iaqi") or {}).get(k) or {}).get("v")
+    pm10, no2 = pm10_from_index(index("pm10")), no2_from_index(index("no2"))
     iso = (d.get("time") or {}).get("iso")
     # "Seyyar" istasyonun yeri değişir, ili belli değildir
-    if pm10 is None or not iso or _norm(name).startswith("seyyar"):
+    if not iso or _norm(name).startswith("seyyar"):
         return None
     measured = datetime.fromisoformat(iso)
-    if (now - measured).total_seconds() > MAX_AGE_HOURS * 3600:
+    age_hours = (now - measured).total_seconds() / 3600
+    if age_hours > NO2_MAX_AGE_HOURS:
+        no2 = None
+    if age_hours > MAX_AGE_HOURS or (pm10 is None and no2 is None):
         return None
     plate = province_of(name, station["lat"], station["lon"], borders)
     return {
@@ -125,11 +154,12 @@ def _record(station: dict, borders: dict[int, list], now: datetime) -> dict | No
         "measured_at": measured.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "avg": "24h",
         "pm10": pm10,
+        "nitrogen_dioxide": no2,
     }
 
 
 def fetch_latest() -> list[dict]:
-    """Güncel PM10'u olan resmî istasyonlar, projenin istasyon şemasında."""
+    """Güncel PM10 ya da NO₂ değeri olan resmî istasyonlar, projenin istasyon şemasında."""
     if not WAQI_TOKEN:
         log.warning("WAQI_TOKEN tanımlı değil, güncel hava ölçümü atlanıyor.")
         return []
@@ -145,8 +175,9 @@ def fetch_latest() -> list[dict]:
     except AuthError:
         log.error("WAQI anahtarı reddedildi. WAQI_TOKEN değerini kontrol edin.")
         return []
-    log.info("WAQI: %s/%s istasyondan güncel PM10, %s il",
-             len(records), len(listed), len({r["plate"] for r in records}))
+    log.info("WAQI: %s/%s istasyondan güncel değer, %s il (PM10 %s il, NO2 %s il)", len(records), len(listed),
+             *(len({r["plate"] for r in records if any(r[k] is not None for k in keys)})
+               for keys in (("pm10", "nitrogen_dioxide"), ("pm10",), ("nitrogen_dioxide",))))
     return records
 
 

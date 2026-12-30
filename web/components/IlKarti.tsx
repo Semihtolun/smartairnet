@@ -8,7 +8,7 @@ import { KARISIM, karisimCumlesi, karisimDurumu, karisimLevel, KOYULUK } from "@
 import { fmt, ruzgarAdi, windFrom } from "@/lib/bicim";
 import Terim from "@/components/Terim";
 import HavaKaynagi from "@/components/HavaKaynagi";
-import { gunlukOrtalama } from "@/lib/havaKaynagi";
+import { gunlukOrtalama, olcumSuresi } from "@/lib/havaKaynagi";
 import { TOMTOM_KEY } from "@/lib/harita";
 import type { Yogunluk, YogunYer } from "@/lib/yogunluk";
 import { sonIlKaydet } from "@/lib/ilim";
@@ -317,7 +317,11 @@ function HavaBolumu({
             {Math.round(dom.value)}
             <span>
               µg/m³ {POLLUTANT_LABELS[dom.pollutant]}
-              {gunlukOrtalama(rec) ? ", son 24 saatin ortalaması" : " (kategoriyi belirleyen)"}
+              {gunlukOrtalama(rec)
+                ? dom.pollutant === "pm10"
+                  ? ", son 24 saatin ortalaması"
+                  : ", saatlik değer"
+                : " (kategoriyi belirleyen)"}
             </span>
           </p>
           <p className="ik-oneri">{dom.category.advice}</p>
@@ -338,6 +342,7 @@ function HavaBolumu({
                   <tr key={k}>
                     <th scope="row">
                       {k === "pm10" ? <Terim k="pm10" /> : k === "pm2_5" ? <Terim k="pm25" /> : POLLUTANT_LABELS[k]}
+                      {olcumSuresi(rec, k) && <span className="ik-soluk"> {olcumSuresi(rec, k)}</span>}
                     </th>
                     <td>{fmt(Number(rec[k]), k === "carbon_monoxide" ? 0 : 1)}</td>
                     <td>
@@ -360,7 +365,12 @@ function HavaBolumu({
           </dl>
           {gunlukOrtalama(rec) && (
             <p className="ik-not">
-              Kaynak: <HavaKaynagi />. Kategori yalnızca PM10'a göredir.
+              Kaynak: <HavaKaynagi />.{" "}
+              {rec.pm10 == null
+                ? "İlden güncel PM10 gelmiyor; kategori yalnızca NO₂'ye göredir."
+                : rec.nitrogen_dioxide == null
+                  ? "İlden güncel NO₂ gelmiyor; kategori yalnızca PM10'a göredir."
+                  : "Kategori, PM10 ile NO₂'den kötü olanına göredir."}
             </p>
           )}
         </>
@@ -368,7 +378,7 @@ function HavaBolumu({
         <>
           <p className="ik-bos">Bu ilde şu an güncel resmî hava kalitesi ölçümü yok.</p>
           <p className="ik-not">
-            İldeki resmî istasyonlardan son saatlerde PM10 değeri gelmedi ya da ilde istasyon yok. Model tahmini bilerek
+            İldeki resmî istasyonlardan son saatlerde değer gelmedi ya da ilde istasyon yok. Model tahmini bilerek
             gösterilmiyor.
           </p>
         </>

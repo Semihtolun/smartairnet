@@ -41,7 +41,7 @@ export default function About() {
               <td>Hava kalitesi, güncel</td>
               <td>
                 Çevre, Şehircilik ve İklim Değişikliği Bakanlığı{" "}
-                <HavaKaynagi />. Yalnızca PM10, son 24 saatin ortalaması; saatte bir yenilenir,
+                <HavaKaynagi />. PM10 (son 24 saatin ortalaması) ve NO₂ (saatlik); saatte bir yenilenir,
                 ölçümler birkaç saat gecikmeyle gelir.
               </td>
               <td><span className="state ok">Güncel</span></td>
@@ -66,14 +66,15 @@ export default function About() {
         <p>
           <strong>Hava kalitesi.</strong> Her il için o ildeki resmî izleme istasyonlarının
           medyanı alınır; tek bir arızalı istasyon ilin değerini bozmasın diye ortalama yerine medyan
-          kullanılır. Gösterilen değer o anki ölçüm değil, son 24 saatin PM10 ortalamasıdır; kategori
-          ulusal Hava Kalitesi İndeksi'nin PM10 sınırlarından belirlenir. Son 12 saatte değer
+          kullanılır. PM10 o anki ölçüm değil, son 24 saatin ortalamasıdır; NO₂ saatlik değerdir. Kategori,
+          ulusal Hava Kalitesi İndeksi'nin sınırlarına göre ikisinden kötü olanıdır. Son saatlerde değer
           gelmeyen iller boş halka olarak gösterilir; boşluk model tahminiyle doldurulmaz.
         </p>
         <p>
           WAQI değerleri ABD indeksi olarak yayınlar; burada µg/m³'e geri çevrilir. Çevirdiğimiz
           değerleri 30 Aralık 2026'da İstanbul'daki 13 istasyonun İBB ölçümleriyle karşılaştırdık:
-          12'sinde fark 2 µg/m³'ten azdı. Bu değerler yalnızca haritada gösterilir; geçmişi
+          PM10'da 13 değerin 12'sinde, NO₂'de 26 değerin 25'inde fark 2 µg/m³'ü geçmedi. Ankara'daki bir
+          istasyonda Bakanlığın kendi verisiyle de uyuştu. Bu değerler yalnızca haritada gösterilir; geçmişi
           saklanmaz ve analize girmez.
         </p>
         <p>

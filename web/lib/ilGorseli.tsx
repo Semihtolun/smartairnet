@@ -8,7 +8,7 @@ import provinces from "@/data/provinces.json";
 import { dominantPollutant, trafficLevel } from "@/lib/aqi";
 import { fmt, ruzgarAdi, windFrom } from "@/lib/bicim";
 import type { Snapshot } from "@/lib/firebase";
-import { gunlukOrtalama } from "@/lib/havaKaynagi";
+import { gunlukOrtalama, olcumSuresi } from "@/lib/havaKaynagi";
 import { ilYolu } from "@/lib/ilSiniri";
 import { KARISIM, karisimLevel, KOYULUK } from "@/lib/karisim";
 import { AIR_RAMP, METEO_DOT, STATUS, TRAFFIC_RAMP, type StatusKey } from "@/lib/palette";
@@ -172,7 +172,7 @@ function ozetle(plate: number, snapshot: Snapshot): Ozet | null {
   }
   if (dom) {
     satirlar.push({
-      ad: gunlukOrtalama(hava) ? "Hava kalitesi, 24 saatlik" : "Hava kalitesi",
+      ad: gunlukOrtalama(hava) ? `Hava kalitesi, ${olcumSuresi(hava, dom.pollutant)}` : "Hava kalitesi",
       deger: fmt(dom.value, 0),
       birim: "mikrogram/m³",
       durum: `${dom.category.label}, ${KIRLETICI[dom.pollutant] ?? dom.pollutant}`,
