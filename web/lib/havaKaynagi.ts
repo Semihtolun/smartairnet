@@ -8,7 +8,8 @@
 export const WAQI = { ad: "World Air Quality Index Project", adres: "https://waqi.info/" };
 export const ULUSAL_AG = {
   ad: "Ulusal Hava Kalitesi İzleme Ağı",
-  adres: "https://www.havaizleme.gov.tr/",
+  // www ile açılmaz: sertifika hatası (Aralık 2026)
+  adres: "https://havaizleme.gov.tr/",
 };
 
 /** Kayıt 24 saatlik ortalama mı? Eski ve başka kaynaklı kayıtlarda alan yoktur. */
