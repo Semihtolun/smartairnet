@@ -252,7 +252,7 @@ dışarıdan tetikleniyor:
     - Yalnızca `snapshots/latest`e yazılır (`latest_only`), geçmiş kaydına ve analize GİRMEZ: şartlar arşiv dağıtımını
       yasaklıyor, WAQI'ye de böyle bildirildi. Bu yüzden hava için "Son 24 saat" çubuğu ve PM10 zaman grafiği yok.
     - WAQI'ye ve kaynak ağa atıf zorunlu (`HavaKaynagi`). Veri satılamaz, ücretli hizmette kullanılamaz.
-    - 6 saatten eski değer alınmaz; o il "veri yok" görünür. Kahramanmaraş, Van ve Batman'da WAQI'de istasyon yok.
+    - 12 saatten eski değer alınmaz (WAQI bazen 6 saate yakın yenilenmiyor; sınırı kısaltırsanız harita boşalır); o il "veri yok" görünür. Kahramanmaraş, Van ve Batman'da WAQI'de istasyon yok.
 
 ## Sıradaki işler
 

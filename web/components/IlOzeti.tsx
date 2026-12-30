@@ -107,8 +107,8 @@ export default function IlOzeti({ plate, name, snapshot }: { plate: number; name
       <VeriZamani
         zamanlar={[
           ["Trafik", t ? (s.updated?.traffic ?? s.ts) : null],
-          // İstasyon değerleri kaynağa 3–4 saat gecikmeyle gelir; toplayıcı 6 saatten eskisini almaz
-          ["Hava", dom ? (rec.measured_at ?? s.updated?.air ?? s.ts) : null, gunlukOrtalama(rec) ? 8 * 60 : undefined],
+          // İstasyon değerleri kaynağa 3–4 saat gecikmeyle gelir; bazen daha geç; toplayıcı 12 saatten eskisini almaz
+          ["Hava", dom ? (rec.measured_at ?? s.updated?.air ?? s.ts) : null, gunlukOrtalama(rec) ? 14 * 60 : undefined],
           ["Meteoroloji", w ? (s.updated?.weather ?? s.ts) : null],
         ]}
       />

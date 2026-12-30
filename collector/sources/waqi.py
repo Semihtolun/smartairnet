@@ -32,8 +32,10 @@ API = "https://api.waqi.info"
 BOUNDS = "35.7,25.6,42.2,44.9"  # Türkiye'yi içine alan kutu (güney, batı, kuzey, doğu)
 NETWORK = "havaizleme"          # yalnızca Bakanlığın ağı; vatandaş sensörleri girmez
 WORKERS = 10
-# İstasyon değerleri WAQI'ye 3–4 saat gecikmeyle geliyor (Aralık 2026)
-MAX_AGE_HOURS = 6
+# WAQI bütün istasyonları birlikte, düzensiz yeniliyor: gecikme çoğu zaman 3–4 saat,
+# 30 Aralık 2026 akşamı 5 saat 40 dakikayı geçti. Sınır 6 saat olsaydı harita bir anda
+# boşalırdı. Değer 24 saatlik ortalama olduğundan 12 saat makul.
+MAX_AGE_HOURS = 12
 NAME_TOLERANCE_KM = 15
 
 # EPA PM10 kesme noktaları: (µg/m³ alt, üst, indeks alt, üst)
