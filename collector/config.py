@@ -121,6 +121,9 @@ TOMTOM_ZOOM = 12  # 10–13 arası şehir içi arterler için uygundur
 # Bu eşiğin altındaki kayıtlar analize girmez (ön işleme adımında filtrelenir).
 TRAFFIC_MIN_CONFIDENCE = 0.5
 
+# WAQI (aqicn.org): güncel resmî PM10, yalnızca sitede gösterim (sources/waqi.py)
+WAQI_TOKEN = os.environ.get("WAQI_TOKEN", "")
+
 OPENMETEO_AIR_URL = "https://air-quality-api.open-meteo.com/v1/air-quality"
 OPENMETEO_WEATHER_URL = "https://api.open-meteo.com/v1/forecast"
 

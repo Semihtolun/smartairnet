@@ -7,6 +7,8 @@ import { AIR_RAMP, METEO_DOT, STATUS, TRAFFIC_RAMP, type StatusKey, type Theme }
 import { KARISIM, karisimCumlesi, karisimDurumu, karisimLevel, KOYULUK } from "@/lib/karisim";
 import { fmt, ruzgarAdi, windFrom } from "@/lib/bicim";
 import Terim from "@/components/Terim";
+import HavaKaynagi from "@/components/HavaKaynagi";
+import { gunlukOrtalama } from "@/lib/havaKaynagi";
 import { TOMTOM_KEY } from "@/lib/harita";
 import type { Yogunluk, YogunYer } from "@/lib/yogunluk";
 import { sonIlKaydet } from "@/lib/ilim";
@@ -311,7 +313,10 @@ function HavaBolumu({
           </div>
           <p className="ik-buyuk">
             {Math.round(dom.value)}
-            <span>µg/m³ {POLLUTANT_LABELS[dom.pollutant]} (kategoriyi belirleyen)</span>
+            <span>
+              µg/m³ {POLLUTANT_LABELS[dom.pollutant]}
+              {gunlukOrtalama(rec) ? ", son 24 saatin ortalaması" : " (kategoriyi belirleyen)"}
+            </span>
           </p>
           <p className="ik-oneri">{dom.category.advice}</p>
 
@@ -346,17 +351,23 @@ function HavaBolumu({
             </tbody>
           </table>
           <dl className="ik-satirlar">
-            <Satir ad="Kaynak">
+            <Satir ad="Değer">
               {rec.station_count} resmî istasyonun <Terim k="medyan">medyanı</Terim>
             </Satir>
-            <Satir ad="Ölçüm zamanı">{zaman(zamani)}</Satir>
+            <Satir ad="Ölçüm zamanı">{zaman(rec.measured_at ?? zamani)}</Satir>
           </dl>
+          {gunlukOrtalama(rec) && (
+            <p className="ik-not">
+              Kaynak: <HavaKaynagi />. Kategori yalnızca PM10'a göredir.
+            </p>
+          )}
         </>
       ) : (
         <>
           <p className="ik-bos">Bu ilde şu an güncel resmî hava kalitesi ölçümü yok.</p>
           <p className="ik-not">
-            Resmî istasyon verileri şu an açık kaynaklarda güncel yayınlanmıyor. Model tahmini bilerek gösterilmiyor.
+            İldeki resmî istasyonlardan son saatlerde PM10 değeri gelmedi ya da ilde istasyon yok. Model tahmini bilerek
+            gösterilmiyor.
           </p>
         </>
       )}
@@ -563,7 +574,7 @@ export default function IlKarti(p: Props) {
           <h2 id={baslikId} ref={baslik} tabIndex={-1}>
             {p.name}
           </h2>
-          <p>İl merkezindeki anlık durum</p>
+          <p>Son durum</p>
           <div className="ik-eylemler">
             <IlimDugmesi plate={p.plate} name={p.name} iller={p.iller} className="ik-ilim" />
             <PaylasDugmesi plate={p.plate} name={p.name} layer={p.layer} />

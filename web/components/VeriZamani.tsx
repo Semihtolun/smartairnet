@@ -18,7 +18,12 @@ const yaz = (iso: string) =>
  * Verinin toplanma zamanları. Eskiyip eskimediğine tarayıcıda bakılır:
  * sayfa önbellekten gelebilir, sunucuda hesaplanan "güncel" yanlış kalırdı.
  */
-export default function VeriZamani({ zamanlar }: { zamanlar: [ad: string, iso: string | null][] }) {
+export default function VeriZamani({
+  zamanlar,
+}: {
+  /** `taze`: bu veri kaç dakikaya kadar güncel sayılır (kaynağı gecikmeli olanlar için). */
+  zamanlar: [ad: string, iso: string | null, taze?: number][];
+}) {
   const [simdi, setSimdi] = useState<number | null>(null);
   useEffect(() => {
     setSimdi(Date.now());
@@ -26,9 +31,9 @@ export default function VeriZamani({ zamanlar }: { zamanlar: [ad: string, iso: s
     return () => clearInterval(t);
   }, []);
 
-  const var_ = zamanlar.filter((z): z is [string, string] => z[1] != null);
+  const var_ = zamanlar.filter((z): z is [string, string, number?] => z[1] != null);
   if (!var_.length) return <p className="updated">Güncelleme zamanı bilinmiyor</p>;
-  const eski = simdi === null ? [] : var_.filter(([, iso]) => simdi - Date.parse(iso) > TAZE_DAKIKA * 60_000);
+  const eski = simdi === null ? [] : var_.filter(([, iso, taze]) => simdi - Date.parse(iso) > (taze ?? TAZE_DAKIKA) * 60_000);
   return (
     <p className="updated">
       <span className={simdi !== null && !eski.length ? "dot live" : "dot"} aria-hidden="true" />

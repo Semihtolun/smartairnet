@@ -128,8 +128,7 @@ export default async function Home() {
             Hava kalitesi ölçümü olmayan bir şehri boş bırakıyoruz; tahminle doldurmuyoruz.
           </p>
           <p>
-            Resmî istasyonların canlı ölçümleri açık bir veri servisiyle yayınlanmadığı için haritada
-            hava kalitesini şimdilik boş bırakıyoruz.{" "}
+            Haritada, resmî istasyonların son 24 saatlik PM10 ortalamasını gösteriyoruz.{" "}
             <Link href="/hakkinda">Veri ve yöntemin ayrıntıları</Link>
           </p>
         </div>
