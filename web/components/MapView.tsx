@@ -155,7 +155,7 @@ function trafficTooltip(name: string, t: any, plate: number): string {
     ${statusBadge(lvl.status, lvl.label)}
     <div class="sa-tip-value">%${Math.round(t.idx * 100)}<span>tıkanıklık</span></div>
     <div class="sa-tip-rows">
-      <div class="sa-tip-row"><span>Anlık hız</span><b>${t.cur} km/s</b></div>
+      <div class="sa-tip-row"><span>Ölçülen hız</span><b>${t.cur} km/s</b></div>
       <div class="sa-tip-row"><span>Serbest akış hızı</span><b>${t.free} km/s</b></div>
     </div>
     ${t.low_conf ? `<div class="sa-tip-note">Ölçüm güveni düşük: sıralamaya ve analize katılmaz.</div>` : ""}
@@ -1087,6 +1087,13 @@ export default function MapView({ snapshot }: { snapshot: any }) {
             ) : (
               <h1>Meteoroloji verisi henüz toplanmadı.</h1>
             )
+          ) : trafficRanked.length > 0 && !isFresh ? (
+            // Trafik günde 7 saatte ölçülür (karar 31): eski değere "şu an" denmez
+            <h1>
+              Trafik son ölçümde ({trTime(katmanZamani)}) en yoğun {locativePast(trafficRanked[0].name)}: il merkezinde
+              araçlar <Terim k="serbestAkis">serbest akış hızının</Terim> %{Math.round(trafficRanked[0].value * 100)}{" "}
+              altında ilerliyordu.
+            </h1>
           ) : trafficRanked.length > 0 ? (
             <h1>
               Trafik şu an en yoğun {locative(trafficRanked[0].name)}: il merkezinde araçlar{" "}
