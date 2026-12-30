@@ -3,9 +3,13 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { BrandMark } from "@/components/Icons";
+import { ULUSAL_AG, WAQI } from "@/lib/havaKaynagi";
 import { useSayfalar } from "@/lib/sayfalar";
 
 const KAYNAKLAR = [
+  // İki hava kaynağı da zorunlu atıftır (CLAUDE.md, karar 32)
+  { ne: "Hava ölçümü", ad: ULUSAL_AG.ad, href: ULUSAL_AG.adres },
+  { ne: "Hava verisini aktaran", ad: WAQI.ad, href: WAQI.adres },
   { ne: "Trafik", ad: "TomTom", href: "https://www.tomtom.com" },
   { ne: "Meteoroloji", ad: "Open-Meteo", href: "https://open-meteo.com" },
   { ne: "Harita verisi", ad: "© OpenStreetMap katkıcıları", href: "https://www.openstreetmap.org/copyright" },
