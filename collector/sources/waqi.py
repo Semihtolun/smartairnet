@@ -44,6 +44,8 @@ WORKERS = 10
 MAX_AGE_HOURS = 12
 # NO₂ saatlik değerdir, daha çabuk eskir
 NO2_MAX_AGE_HOURS = 6
+# Güncel istasyonu olmayan ilde son PM10 bu yaşa kadar "son ölçüm" olarak gösterilir
+OLD_MAX_AGE_HOURS = 7 * 24
 NAME_TOLERANCE_KM = 15
 
 # EPA PM10 kesme noktaları: (µg/m³ alt, üst, indeks alt, üst)
@@ -139,7 +141,7 @@ def _record(station: dict, borders: dict[int, list], now: datetime) -> dict | No
     age_hours = (now - measured).total_seconds() / 3600
     if age_hours > NO2_MAX_AGE_HOURS:
         no2 = None
-    if age_hours > MAX_AGE_HOURS or (pm10 is None and no2 is None):
+    if age_hours > OLD_MAX_AGE_HOURS or (pm10 is None and no2 is None):
         return None
     plate = province_of(name, station["lat"], station["lon"], borders)
     return {
@@ -155,36 +157,57 @@ def _record(station: dict, borders: dict[int, list], now: datetime) -> dict | No
         "avg": "24h",
         "pm10": pm10,
         "nitrogen_dioxide": no2,
+        "_old": age_hours > MAX_AGE_HOURS,
     }
 
 
-def fetch_latest() -> list[dict]:
-    """Güncel PM10 ya da NO₂ değeri olan resmî istasyonlar, projenin istasyon şemasında."""
+def fetch_latest() -> tuple[list[dict], list[dict]]:
+    """(güncel, eski) istasyonlar, projenin istasyon şemasında.
+
+    Eski: son PM10'u 12 saat – 7 gün önce. Haritada istasyon olarak gösterilmez,
+    yalnızca güncel istasyonu olmayan ilin "son ölçüm"ü olur (`annotate`).
+    """
     if not WAQI_TOKEN:
         log.warning("WAQI_TOKEN tanımlı değil, güncel hava ölçümü atlanıyor.")
-        return []
+        return [], []
     try:
         data = get_json(f"{API}/v2/map/bounds", {"latlng": BOUNDS, "networks": "all", "token": WAQI_TOKEN})
         if (data or {}).get("status") != "ok":
             log.error("WAQI istasyon listesi alınamadı: %s", (data or {}).get("data"))
-            return []
+            return [], []
         listed = [s for s in data["data"] if re.search(r"Turkey|Türkiye", s["station"]["name"])]
         borders, now = _borders(), datetime.now(timezone.utc)
         with ThreadPoolExecutor(WORKERS) as pool:
             records = [r for r in pool.map(lambda s: _record(s, borders, now), listed) if r]
     except AuthError:
         log.error("WAQI anahtarı reddedildi. WAQI_TOKEN değerini kontrol edin.")
-        return []
+        return [], []
+    old = [r for r in records if r.pop("_old")]
+    old_ids = {r["station_id"] for r in old}
+    records = [r for r in records if r["station_id"] not in old_ids]
     log.info("WAQI: %s/%s istasyondan güncel değer, %s il (PM10 %s il, NO2 %s il)", len(records), len(listed),
              *(len({r["plate"] for r in records if any(r[k] is not None for k in keys)})
                for keys in (("pm10", "nitrogen_dioxide"), ("pm10",), ("nitrogen_dioxide",))))
-    return records
+    return records, old
 
 
-def annotate(provinces: list[dict], stations: list[dict]) -> list[dict]:
-    """İl kayıtlarına ortalama süresini ve en son ölçüm zamanını ekler."""
+def annotate(provinces: list[dict], stations: list[dict], old: list[dict]) -> list[dict]:
+    """İl kayıtlarına ortalama süresini ve en son ölçüm zamanını ekler.
+
+    Güncel istasyonu olmayan ile en yeni eski ölçümü `source: "station_old"` ile yazar.
+    "station" DEĞİLDİR: sıralamaya, il sayısına ve paylaşım görseline girmez.
+    """
     latest: dict[int, str] = {}
     for s in stations:
         latest[s["plate"]] = max(latest.get(s["plate"], ""), s["measured_at"])
-    return [{**r, "avg": "24h", "measured_at": latest[r["plate"]]} if r["plate"] in latest else r
-            for r in provinces]
+    last_old = {s["plate"]: s for s in sorted(old, key=lambda s: s["measured_at"])}
+    out = []
+    for r in provinces:
+        if r["plate"] in latest:
+            r = {**r, "avg": "24h", "measured_at": latest[r["plate"]]}
+        elif r["plate"] in last_old:
+            s = last_old[r["plate"]]
+            r = {**r, "pm10": s["pm10"], "source": "station_old", "station_count": 1,
+                 "avg": "24h", "measured_at": s["measured_at"]}
+        out.append(r)
+    return out

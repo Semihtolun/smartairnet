@@ -22,3 +22,15 @@ export function olcumSuresi(rec: unknown, pollutant: string): string {
   if (!gunlukOrtalama(rec)) return "";
   return pollutant === "pm10" ? "24 saatlik" : "saatlik";
 }
+
+/**
+ * İlin güncel ölçümü yok, 7 günden yeni bir "son ölçüm"ü var (`source: "station_old"`).
+ * Haritada soluk gösterilir, tarihi yazılır; sıralamaya ve il sayısına girmez.
+ */
+export function eskiOlcum(rec: any): { pm10: number; zaman: string } | null {
+  if (rec?.source !== "station_old" || rec.pm10 == null || !rec.measured_at) return null;
+  const zaman = new Date(rec.measured_at).toLocaleString("tr-TR", {
+    timeZone: "Europe/Istanbul", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit",
+  });
+  return { pm10: rec.pm10, zaman };
+}

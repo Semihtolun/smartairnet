@@ -1005,6 +1005,13 @@ a.button-clear, a.button-clear:hover {
   border-radius: 50%;
   border: 1.5px solid var(--ring-nodata);
 }
+.legend-soluk {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--ink-muted);
+  opacity: 0.4;
+}
 
 /* MapLibre kontrolleri */
 .maplibregl-ctrl-group {

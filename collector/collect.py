@@ -113,13 +113,13 @@ def build_snapshot(now: datetime, force: bool = False, last: dict | None = None)
 
         # Sitede gösterilen güncel resmî PM10 (24 saatlik ortalama) ve NO₂ (WAQI);
         # arşivi de dağıtılamaz: yalnızca `latest`e yazılır, geçmişe ve analize girmez.
-        live = waqi.fetch_latest()
+        live, old = waqi.fetch_latest()
         if live:
             payload["sources"].append("waqi")
             low_cost = [s for s in stations or [] if s.get("sensor_type") == "low_cost"]
             payload["latest_only"] = {
                 "air_stations": live + low_cost,
-                "air_province": waqi.annotate(aggregate.by_province(live, []), live),
+                "air_province": waqi.annotate(aggregate.by_province(live, []), live, old),
             }
         elif "air_province" in payload:
             # WAQI yanıt vermediyse önceki turun istasyonları güncelmiş gibi kalmasın
@@ -174,7 +174,7 @@ def main() -> int:
     if args.dry_run:
         for r in (payload.get("latest_only") or {}).get("air_province", []):
             if r["source"]:
-                log.info("Güncel hava: %s PM10 %s NO2 %s (%s istasyon, %s)", r["name"], r["pm10"], r["nitrogen_dioxide"], r["station_count"], r["measured_at"])
+                log.info("Hava (%s): %s PM10 %s NO2 %s (%s istasyon, %s)", r["source"], r["name"], r["pm10"], r["nitrogen_dioxide"], r["station_count"], r["measured_at"])
         print(json.dumps({"ts": ts_iso, **payload}, ensure_ascii=False, indent=2)[:4000])
         return 0
 
