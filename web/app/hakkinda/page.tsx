@@ -67,8 +67,9 @@ export default function About() {
           <strong>Hava kalitesi.</strong> Her il için o ildeki resmî izleme istasyonlarının
           medyanı alınır; tek bir arızalı istasyon ilin değerini bozmasın diye ortalama yerine medyan
           kullanılır. PM10 o anki ölçüm değil, son 24 saatin ortalamasıdır; NO₂ saatlik değerdir. Kategori,
-          ulusal Hava Kalitesi İndeksi'nin sınırlarına göre ikisinden kötü olanıdır. Son saatlerde değer
-          gelmeyen iller boş halka olarak gösterilir; boşluk model tahminiyle doldurulmaz.
+          ulusal Hava Kalitesi İndeksi'nin sınırlarına göre ikisinden kötü olanıdır. Güncel değeri
+          gelmeyen ama son yedi günde PM10 ölçümü olan iller soluk renkte, ölçümün tarihiyle gösterilir ve
+          sıralamaya girmez. Hiç ölçümü olmayan iller boş halka olarak gösterilir; boşluk model tahminiyle doldurulmaz.
         </p>
         <p>
           WAQI değerleri ABD indeksi olarak yayınlar; burada µg/m³'e geri çevrilir. Çevirdiğimiz

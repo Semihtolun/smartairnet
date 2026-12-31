@@ -8,7 +8,7 @@ import { KARISIM, karisimCumlesi, karisimDurumu, karisimLevel, KOYULUK } from "@
 import { fmt, ruzgarAdi, windFrom } from "@/lib/bicim";
 import Terim from "@/components/Terim";
 import HavaKaynagi from "@/components/HavaKaynagi";
-import { gunlukOrtalama, olcumSuresi } from "@/lib/havaKaynagi";
+import { eskiOlcum, gunlukOrtalama, olcumSuresi } from "@/lib/havaKaynagi";
 import { TOMTOM_KEY } from "@/lib/harita";
 import type { Yogunluk, YogunYer } from "@/lib/yogunluk";
 import { sonIlKaydet } from "@/lib/ilim";
@@ -303,6 +303,7 @@ function HavaBolumu({
   zamani?: string;
 }) {
   const dom = rec && rec.source === "station" ? dominantPollutant(rec) : null;
+  const eski = eskiOlcum(rec);
   const dusukMaliyetli = stations.filter((s) => s.sensor_type === "low_cost");
 
   return (
@@ -373,6 +374,18 @@ function HavaBolumu({
                   : "Kategori, PM10 ile NO₂'den kötü olanına göredir."}
             </p>
           )}
+        </>
+      ) : eski ? (
+        <>
+          <p className="ik-uyari">Güncel değil. Son ölçüm: {eski.zaman}</p>
+          <p className="ik-buyuk">
+            {Math.round(eski.pm10)}
+            <span>µg/m³ PM10, o andan önceki 24 saatin ortalaması</span>
+          </p>
+          <p className="ik-not">
+            İldeki istasyondan yeni değer gelmiyor; bu yüzden haritada soluk gösterilir ve sıralamaya girmez. Kaynak:{" "}
+            <HavaKaynagi />.
+          </p>
         </>
       ) : (
         <>
@@ -499,6 +512,7 @@ export default function IlKarti(p: Props) {
   const t = p.traffic;
   const tLvl = trafficLevel(t?.idx);
   const dom = p.air && p.air.source === "station" ? dominantPollutant(p.air) : null;
+  const eski = eskiOlcum(p.air);
   const blh = p.weather?.boundary_layer_height as number | undefined;
 
   const ozet: { id: Katman; ad: string; Icon: typeof IconRoad; deger: string; alt: string }[] = [
@@ -513,8 +527,8 @@ export default function IlKarti(p: Props) {
       id: "air",
       ad: "Hava",
       Icon: IconWind,
-      deger: dom ? String(Math.round(dom.value)) : "—",
-      alt: dom ? dom.category.label : "Ölçüm yok",
+      deger: dom ? String(Math.round(dom.value)) : eski ? String(Math.round(eski.pm10)) : "—",
+      alt: dom ? dom.category.label : eski ? "Güncel değil" : "Ölçüm yok",
     },
     {
       id: "meteo",

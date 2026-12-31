@@ -7,7 +7,7 @@ import { AIR_RAMP, STATUS, TRAFFIC_RAMP, type StatusKey } from "@/lib/palette";
 import { IconRoad, IconThermo, IconWind, WindArrow } from "@/components/Icons";
 import Terim from "@/components/Terim";
 import HavaKaynagi from "@/components/HavaKaynagi";
-import { gunlukOrtalama, olcumSuresi } from "@/lib/havaKaynagi";
+import { eskiOlcum, gunlukOrtalama, olcumSuresi } from "@/lib/havaKaynagi";
 import VeriZamani from "@/components/VeriZamani";
 
 /**
@@ -79,6 +79,7 @@ export default function IlOzeti({ plate, name, snapshot }: { plate: number; name
   const tLvl = trafficLevel(t?.idx);
   const kapali = !!t?.closed;
   const dom = rec?.source === "station" ? dominantPollutant(rec) : null;
+  const eski = eskiOlcum(rec);
   const blh: number | null = w?.boundary_layer_height ?? null;
   const ruzgar: number | null = w?.wind_speed_10m ?? null;
   const yon: number | null = w?.wind_direction_10m ?? null;
@@ -126,11 +127,11 @@ export default function IlOzeti({ plate, name, snapshot }: { plate: number; name
         <Kutu
           ad="Hava"
           Icon={IconWind}
-          deger={dom ? String(Math.round(dom.value)) : null}
-          birim={dom && `µg/m³ ${POLLUTANT_LABELS[dom.pollutant]}`}
+          deger={dom ? String(Math.round(dom.value)) : eski ? String(Math.round(eski.pm10)) : null}
+          birim={dom ? `µg/m³ ${POLLUTANT_LABELS[dom.pollutant]}` : eski && "µg/m³ PM10"}
           renk={dom ? rampa(AIR_RAMP, dom.category.level) : undefined}
           status={dom?.category.status}
-          alt={dom ? `${dom.category.label}${gunlukOrtalama(rec) ? `, ${olcumSuresi(rec, dom.pollutant)}` : ""}` : "Ölçüm yok"}
+          alt={dom ? `${dom.category.label}${gunlukOrtalama(rec) ? `, ${olcumSuresi(rec, dom.pollutant)}` : ""}` : eski ? `Güncel değil, ${eski.zaman}` : "Ölçüm yok"}
         />
         <Kutu
           ad="Karışım yüksekliği"

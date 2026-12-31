@@ -6,6 +6,7 @@ import maplibregl from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 import {
   CATEGORIES,
+  categorize,
   dominantPollutant,
   POLLUTANT_LABELS,
   TRAFFIC_LEVELS,
@@ -44,7 +45,7 @@ import { karisimCumlesi, KARISIM, karisimKoyulugu, karisimLevel, OLCEK_UCLARI } 
 import { saatAdi, saatCumlede, saatYaz, useSon24, type Son24Saat } from "@/lib/son24";
 import Terim from "@/components/Terim";
 import HavaKaynagi from "@/components/HavaKaynagi";
-import { gunlukOrtalama, olcumSuresi } from "@/lib/havaKaynagi";
+import { eskiOlcum, gunlukOrtalama, olcumSuresi } from "@/lib/havaKaynagi";
 
 type Layer = Katman;
 type Province = { plate: number; name: string; lat: number; lon: number };
@@ -112,6 +113,12 @@ const IPUCU = `<div class="sa-tip-hint">Ayrıntılar için tıklayın</div>`;
 
 function airTooltip(name: string, rec: any, plate: number): string {
   const dom = rec && rec.source === "station" ? dominantPollutant(rec) : null;
+  const eski = eskiOlcum(rec);
+  if (!dom && eski) {
+    return `<div class="sa-tip"><div class="sa-tip-name">${esc(name)}</div>
+      <div class="sa-tip-value">${Math.round(eski.pm10)}<span>µg/m³ PM10 (24 saatlik)</span></div>
+      <div class="sa-tip-empty">Güncel değil. Son ölçüm: ${eski.zaman}</div>${IPUCU}</div>`;
+  }
   if (!dom) {
     return `<div class="sa-tip"><div class="sa-tip-name">${esc(name)}</div>
       <div class="sa-tip-empty">Bu ilde şu an güncel resmî ölçüm yok.</div>${IPUCU}</div>`;
@@ -187,6 +194,9 @@ function meteoTooltip(name: string, w: any, plate: number): string {
 }
 
 // --- Geçmiş saat ("Son 24 saat" çubuğu) --------------------------------------
+
+/** Güncel olmayan son ölçümün (karar 32) solukluğu. */
+const ESKI_OPAKLIK = 0.4;
 
 /** Hava katmanında çubuk için en az bu kadar ilde güncel resmî ölçüm gerekir (karar 1). */
 const GECMIS_HAVA_EN_AZ_IL = 10;
@@ -488,7 +498,9 @@ export default function MapView({ snapshot }: { snapshot: any }) {
       } else if (layer === "air") {
         const rec = gorunen.air.get(p.plate);
         const dom = rec && rec.source === "station" ? dominantPollutant(rec) : null;
+        const eski = eskiOlcum(rec);
         if (dom) r = { color: AIR_RAMP[theme][dom.category.level], hasData: true, op: 1 };
+        else if (eski) r = { color: AIR_RAMP[theme][categorize("pm10", eski.pm10)!.level], hasData: true, op: ESKI_OPAKLIK };
       } else {
         const lvl = trafficLevel(gorunen.traffic.get(p.plate)?.idx);
         if (lvl) r = { color: TRAFFIC_RAMP[theme][lvl.level], hasData: true, op: 1 };
@@ -1386,6 +1398,12 @@ function Legend({
           <span className="legend-ring" />
           Veri yok
         </span>
+        {layer === "air" && !gecmis && (
+          <span>
+            <span className="legend-soluk" />
+            Soluk: güncel değil, son ölçüm
+          </span>
+        )}
         {layer === "air" && hasStations && !gecmis && <span>Yakınlaştırınca istasyonlar görünür</span>}
         {layer === "traffic" && !gecmis && <span>Yol rengi: yeşil akıcı, sarı/turuncu yavaş, kırmızı tıkalı (TomTom)</span>}
       </div>

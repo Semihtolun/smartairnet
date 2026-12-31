@@ -256,7 +256,15 @@ dışarıdan tetikleniyor:
     - Yalnızca `snapshots/latest`e yazılır (`latest_only`), geçmiş kaydına ve analize GİRMEZ: şartlar arşiv dağıtımını
       yasaklıyor, WAQI'ye de böyle bildirildi. Bu yüzden hava için "Son 24 saat" çubuğu ve PM10 zaman grafiği yok.
     - WAQI'ye ve kaynak ağa atıf zorunlu (`HavaKaynagi`). Veri satılamaz, ücretli hizmette kullanılamaz.
-    - 12 saatten eski değer alınmaz, NO₂'de sınır 6 saat (WAQI bazen 6 saate yakın yenilenmiyor; sınırı kısaltırsanız harita boşalır); o il "veri yok" görünür. Kahramanmaraş, Van ve Batman'da WAQI'de istasyon yok.
+    - 12 saatten eski değer alınmaz, NO₂'de sınır 6 saat (WAQI bazen 6 saate yakın yenilenmiyor; sınırı kısaltırsanız harita boşalır); o il "veri yok" görünür.
+    - Güncel istasyonu olmayan ilde son PM10 (en çok 7 günlük) SOLUK renkte ve tarihiyle gösterilir (ekip kararı,
+      31 Aralık 2026): `source: "station_old"`, `eskiOlcum`. "station" yapmayın: sıralamaya, "N ilde güncel ölçüm"
+      sayısına ve paylaşım görseline girer. 31 Aralık'ta 8 il böyle: Aksaray, Bingöl, Bitlis, Diyarbakır, Hakkari, Muş,
+      Siirt, Tunceli. Boş kalan 5 il: Adıyaman (PM10 göndermiyor), Mardin (yalnızca eski NO₂), Van, Batman ve
+      Kahramanmaraş (WAQI'deki istasyonları uzun süredir sessiz).
+    - Bakanlığın harita sayfasının kullandığı liste (sim.csb.gov.tr/Services/GetAirQualityStations) Van, Batman ve
+      Diyarbakır'ı da güncel veriyor, ama belgelenmiş bir servis değil ve otomatik kullanım izni belirsiz. Ekip yalnızca
+      WAQI'yi seçti (31 Aralık 2026).
 
 ## Sıradaki işler
 
